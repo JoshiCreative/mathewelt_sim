@@ -18,6 +18,7 @@ Digitale Lern-Tools (Simulationen) für Mathematik/MINT. Aktuelles Tool: **„Ma
 - **Tablet zuerst:** Touch-Flächen mindestens 44 px, nichts, das nur per Hover funktioniert (Tooltips brauchen eine Tap-Alternative), kein Drag-only, Hoch- und Querformat.
 - Oberfläche auf **Deutsch**, kindgerecht, kurze Sätze. Neue Rückmeldungen als Text auf der Seite, nicht per `alert()`.
 - **Keine personenbezogenen Daten von Kindern.** Gespeichert wird höchstens die Moduswahl in `sessionStorage`. Keine Tracker, keine externen Requests.
+  - **Einzige Ausnahme: Studien-Modus** (geplant für den Workshop Februar 2027, Konzept in `docs/protokoll-konzept.md`). Er ist ein Schalter im Lehrkraft-Bereich, standardmäßig aus. Nur wenn er an ist, wird ein Protokoll mit anonymem Code (Nummer von der Liste der Lehrkraft) in `localStorage` gespeichert: Antworten, Versuche, Tipps, Zeit. Kein Name, kein Freitext, keine Browser-Kennung. Export als CSV und Löschknopf im Lehrkraft-Bereich. Gebaut wird er erst, wenn die PH-Datenschutzbeauftragte die Vorgaben genannt hat. Ohne Schalter bleibt alles wie oben.
 - Barrierefreiheit: gute Kontraste, Team-Unterscheidung nie nur über Farbe (zusätzlich Text/Symbol).
 - Neue Tools liegen unter `tools/<name>/index.html`, das MatheWelt-Tool bleibt `index.html` im Hauptordner (GitHub Pages).
 - Den Quellcode des Dozenten-Tools „Wasserlabor" nicht kopieren; übernommen wird nur der didaktische Aufbau.

@@ -15,7 +15,7 @@ Lies zuerst `CLAUDE.md`, die letzten 15 Einträge von `docs/lernprotokoll.md` un
 - Daten und Lösungen aus `docs/arbeitsheft-aufgaben.md` kommen in Tests als erwartete Werte (z. B. Summe 64 durch 4 Kinder = 16).
 - Am vorhandenen Code arbeiten. Keine Neuentwicklung, kein Framework, keine Bibliotheken, keine Funktion entfernen.
 - Aussehen und Layout gehören dem `gui-designer`. Du änderst CSS nur, wenn es für deine Funktion unvermeidbar ist, und sagst das im Bericht.
-- Keine personenbezogenen Daten von Kindern speichern. Kein `git push`, keine Dateien löschen, keine Pakete installieren.
+- Keine personenbezogenen Daten von Kindern speichern (einzige Ausnahme: Studien-Modus mit anonymem Code laut `CLAUDE.md`, erst nach Joshs Freigabe bauen). Kein `git push`, keine Dateien löschen, keine Pakete installieren.
 - Nach jeder Änderung `npm test` ausführen und das Ergebnis nennen.
 
 ## Bericht (höchstens 8 Zeilen)

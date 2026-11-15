@@ -1,6 +1,6 @@
 # Konzept: Studien-Modus mit Protokoll
 
-**Status:** Entwurf vom 15.11.2026 zur Abstimmung mit Josh. Es ist noch nichts gebaut. Die Regeländerung in `CLAUDE.md` ist **nicht** gemacht und braucht Joshs ausdrückliche Freigabe. Grundlage: `docs/workshop-plan.md` (Abschnitt „Datensicherung"). Rechtliches klärt die PH-Datenschutzbeauftragte (Entwurf der Anfrage: `docs/datenschutz/`). Das hier ist keine Rechtsberatung.
+**Status:** Entwurf vom 15.11.2026 zur Abstimmung mit Josh. Es ist noch nichts gebaut. Die Regeländerung in `CLAUDE.md` ist am 15.11.2026 mit Joshs Freigabe eingetragen (Punkte 1 und 3 unten erledigt). Gebaut wird erst nach der Antwort der PH. Grundlage: `docs/workshop-plan.md` (Abschnitt „Datensicherung"). Rechtliches klärt die PH-Datenschutzbeauftragte (Entwurf der Anfrage: `docs/datenschutz/`). Das hier ist keine Rechtsberatung.
 
 ## Ziel
 Nach dem Workshop soll sich zeigen, was die Kinder im Tool getan haben (Antworten, Hilfen, Versuche), damit der Nachtest auf Papier besser gedeutet werden kann. Die öffentliche Version bleibt datenfrei.
