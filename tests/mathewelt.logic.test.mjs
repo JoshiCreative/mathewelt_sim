@@ -232,6 +232,45 @@ if (L) {
       });
     });
 
+    // Üben im Freien Labor: Schätz-Regler und Auswertung der Schätzung
+    describe("schaetzSchritt und uebungAuswertung", () => {
+      it("schaetzSchritt: +1 und -1", () => {
+        assert.equal(L.schaetzSchritt(10, 1, 1), 11);
+        assert.equal(L.schaetzSchritt(10, -1, 1), 9);
+      });
+      it("schaetzSchritt: bleibt zwischen 0 und 20", () => {
+        assert.equal(L.schaetzSchritt(0, -1, 1), 0);
+        assert.equal(L.schaetzSchritt(20, 1, 1), 20);
+        assert.equal(L.schaetzSchritt(19.5, 1, 1), 20);
+      });
+      it("schaetzSchritt: Halbe Schritte (Expertenstufe) ohne Rundungsfehler", () => {
+        assert.equal(L.schaetzSchritt(10, 1, 0.5), 10.5);
+        assert.equal(L.schaetzSchritt(10.5, -1, 0.5), 10);
+        let w = 10;
+        for (let i = 0; i < 7; i++) w = L.schaetzSchritt(w, 1, 0.1);
+        assert.equal(w, 10.7);
+      });
+      it("schaetzSchritt: ungültige Eingaben ändern nichts oder geben null", () => {
+        assert.equal(L.schaetzSchritt(10, 0, 1), 10);
+        assert.equal(L.schaetzSchritt(undefined, 1, 1), null);
+        assert.equal(L.schaetzSchritt(NaN, 1, 1), null);
+      });
+      it("uebungAuswertung: Unicorns, Schätzung 20 = höchster Wert, Ausgleichswert 16", () => {
+        assert.deepEqual(L.uebungAuswertung([15, 17, 12, 20], 20), { art: "hoechster", wert: 16 });
+      });
+      it("uebungAuswertung: richtige Schätzung", () => {
+        assert.deepEqual(L.uebungAuswertung([13, 15, 15, 14, 18], 15), { art: "richtig", wert: 15 });
+      });
+      it("uebungAuswertung: Dezimalzahlen (Experte)", () => {
+        assert.deepEqual(L.uebungAuswertung([1, 2], 1.5), { art: "richtig", wert: 1.5 });
+      });
+      it("uebungAuswertung: leeres Team oder ungültige Schätzung gibt null", () => {
+        assert.equal(L.uebungAuswertung([], 5), null);
+        assert.equal(L.uebungAuswertung([15, 17], null), null);
+        assert.equal(L.uebungAuswertung([15, 17], undefined), null);
+      });
+    });
+
     // Vermutung vom Schulfest ("Wer hat wohl gewonnen?") mit dem fairen Ergebnis vergleichen
     describe("vermutungAuswertung", () => {
       const u = [15, 17, 12, 20], m = [13, 15, 15, 14, 18];

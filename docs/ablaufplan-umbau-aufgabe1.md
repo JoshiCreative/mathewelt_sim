@@ -113,6 +113,17 @@ Anzeige oben: eine **Etappenleiste mit Symbolen** statt „Teil 1, 2, 3". Wettbe
   - Der „?“-Tooltip bleibt am Becher-Abzeichen nur per Hover/Fokus bedienbar (Regel „Tooltips brauchen eine Tap-Alternative“). Am iPad prüfen und ggf. nacharbeiten.
   - LZ3 (Tabelle), LZ5 (rückwärts) und der Vorlesen-Knopf (LZ8) sind noch nicht da.
 
+## Stand Schritt 7 (15.11.2026)
+- Erledigt: `schaetzSchritt` und `uebungAuswertung` im LOGIC-Block mit Tests (181 grün). Neue Lernpfad-Station „Üben im Labor“ (Etappe „Üben“, freiwillig) führt per Knopf ins Freie Labor. Dort erscheint die Übungs-Karte: Plus/Minus-Regler für beide Teams, „Schätzung festlegen“, danach „exakt ausgleichen“ und die Auswertung („Du hattest 14 geschätzt … Gerecht verteilt sind es 16. Probe: 4 mal 16 ist 64 ml.“). „Zurück zum Lernpfad“ setzt den Lernpfad **an derselben Stelle mit allen Antworten** fort. Der Kopfknopf „Zum Freien Labor“ bleibt unverändert, das Labor bleibt freie Option ohne Karte.
+- **Entschieden nach meinen Vorschlägen (Josh hat die drei Fragen nicht einzeln beantwortet):** Schätzung für beide Teams, Rückweg nur über den Übungs-Knopf (der Kopfknopf „Zum Lernpfad“ startet weiter von vorn), Textfeld „Deine mathematische Entdeckung“ ist im Übungs-Modus ausgeblendet.
+- **Spoiler-Schutz im Labor (Funde des Prüfers):** Bis „Schätzung festlegen“ sind Ausgleichslinie und „exakt ausgleichen“ gesperrt, Abzeichen, Info-Box und Summen verborgen. Meldungen bei „Kind dazu/weg“ nennen dann nur die Kinderzahl (vorher: „Der Ausgleichswert bleibt 16 ml“). Das Lob nach dem Ausgleichen kommt erst nach der Festlegung. Die Schätzung startet leer („? ml“), „Festlegen“ ist erst nach beiden Reglern frei. Die Übung nutzt **andere Startmengen** (40 : 4 und 55 : 5) als der Lernpfad, sonst wäre das Schätzen nur Erinnern. Zwei gestufte Tipps (Tipp 2 zeigt die Summe).
+- **Bekannte Grenzen:**
+  - Gleicht das Kind die Becher von Hand aus, bevor es die Schätzung festlegt, steht der Wert an den Bechern. Das habe ich nicht gesperrt (das Kind hat ihn selbst gefunden), die Schätzung ist dann aber umgangen.
+  - Nach „Festlegen“ lassen sich Becher und im Expertenmodus die Mengen noch ändern, die Auswertung vergleicht mit den aktuellen Bechern.
+  - Die Übungs-Karte ist etwa 500 px hoch, die Becher liegen im Labor darunter. Am iPad prüfen, ob das Scrollen stört.
+  - LZ5 (rückwärts denken) steckt nur in der „Probe“-Zeile. Eine echte Rückwärts-Aufgabe im Experten-Modus („Ziel-Durchschnitt wählen, Becher bauen“) wäre ein späterer Ausbau (Wettbewerb 2c).
+  - Die Etappe „Üben“ enthält jetzt auch „Geschafft ✓“. Mit Schritt 8 (Würfel-Brücke) wird die Reihenfolge noch einmal angepasst.
+
 ## Reihenfolge und Arbeitsweise
 - Jeder Schritt: Test zuerst (rot), dann bauen (grün), `npm test` mit Anzahl nennen, ein Thema pro Commit auf Deutsch.
 - Plan Mode bei allem über etwa 30 Zeilen Änderung (Schritte 2 bis 8). `entwickler` und `gui-designer` **nie gleichzeitig** an `index.html`.
