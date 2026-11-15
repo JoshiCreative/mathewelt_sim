@@ -1891,6 +1891,47 @@
         sperre: () => alleGleich(lpSaeulen) ? null : "Stapel weiter, bis alle Säulen gleich hoch sind."
       },
       {
+        // Teil 3: Sieger-Vergleich (Heft 1d). Die Becher sind bewusst ausgeblendet, sonst stünde die
+        // Antwort direkt vor dem Kind (Spoiler-Regel). Die Zahlen kommen erst über den letzten Tipp.
+        teil: 2,
+        zeige: "keins",
+        titel: "Wer gewinnt?",
+        summe: "nein",
+        // Hinweis: Die Tipp-Texte werden einmal beim Laden aus den Startwerten gebaut. Das stimmt,
+        // weil der Lernpfad immer mit Preset 1 läuft und das Ausgleichen die Summe nicht ändert.
+        tipps: ["Weißt du noch, was jedes Kind im Team bekommt, wenn alles fair verteilt ist? Das ist der Ausgleichswert.",
+                `Unicorns: ${summe(data.u.values)} ml für ${data.u.values.length} Kinder. Mathe-Asse: ${summe(data.m.values)} ml für ${data.m.values.length} Kinder. Rechne: alles zusammen, geteilt durch die Kinder.`,
+                `Unicorns: ${ausgleichswert(data.u.values)} ml für jedes Kind. Mathe-Asse: ${ausgleichswert(data.m.values)} ml für jedes Kind. Welches Team hat mehr?`],
+        geloest: () => lpAntworten.sieger === siegerTeam(data.u.values, data.m.values),
+        auftrag: () => `Die Unicorns haben ${data.u.values.length} Kinder, die Mathe-Asse ${data.m.values.length}. Welches Team gewinnt, wenn man <strong>fair</strong> vergleicht?`,
+        inhalt: () => lpFrage("sieger", ["Unicorns", "Mathe-Asse", "Beide gleich gut"], siegerTeam(data.u.values, data.m.values),
+          `Genau. Im Ausgleich haben die Unicorns ${ausgleichswert(data.u.values)} ml und die Mathe-Asse ${ausgleichswert(data.m.values)} ml.`,
+          { 1: "Zusammen haben die Mathe-Asse mehr. Sie sind aber auch mehr Kinder. Was bekommt jedes Kind, wenn fair verteilt ist? Der Tipp-Knopf hilft dir.",
+            2: "Schau noch einmal: Haben beide Teams denselben Ausgleichswert? Der Tipp-Knopf hilft dir." }),
+        sperre: () => lpAntworten.sieger === siegerTeam(data.u.values, data.m.values) ? null
+          : lpAntworten.sieger === undefined ? "Wähle zuerst eine Antwort." : "Probiere es noch einmal."
+      },
+      {
+        // Teil 3: Satzbaustein zur Begründung (LZ4). Falsche Gründe: höchster Wert, Summe.
+        teil: 2,
+        zeige: "keins",
+        titel: "Satz beenden",
+        summe: "nein",
+        tipps: ["Was bekommt jedes Kind, wenn alle gleich viel hätten?",
+                `Der Ausgleichswert der Unicorns ist ${ausgleichswert(data.u.values)} ml, der der Mathe-Asse ${ausgleichswert(data.m.values)} ml. Welcher Satz passt dazu?`],
+        geloest: () => lpAntworten.grund === 2,
+        auftrag: () => "Beende den Satz: <strong>Die Unicorns gewinnen, weil …</strong>",
+        inhalt: () => lpFrage("grund",
+          ["sie zusammen mehr Wasser haben",
+           "ein Kind bei ihnen den höchsten Wert hat",
+           "wenn alle gleich viel hätten, jedes Kind bei ihnen mehr hätte"], 2,
+          `Genau. Wenn alle gleich viel hätten, hätte bei den Unicorns jedes Kind ${ausgleichswert(data.u.values)} ml und bei den Mathe-Assen ${ausgleichswert(data.m.values)} ml.`,
+          { 0: "Zusammen haben die Mathe-Asse mehr. Sie sind aber auch mehr Kinder. Vergleiche, was jedes Kind hat.",
+            1: `Ein Kind hat ${Math.max(...data.u.orig)} ml, ein anderes nur ${Math.min(...data.u.orig)} ml. Ein einzelnes Kind entscheidet nicht allein. Wie viel hat jedes Kind, wenn alle gleich viel haben?` }),
+        sperre: () => lpAntworten.grund === 2 ? null
+          : lpAntworten.grund === undefined ? "Wähle zuerst eine Antwort." : "Probiere es noch einmal."
+      },
+      {
         teil: 2,
         zeige: "keins",
         titel: "Geschafft ✓",
