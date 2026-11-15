@@ -124,6 +124,13 @@ Anzeige oben: eine **Etappenleiste mit Symbolen** statt „Teil 1, 2, 3". Wettbe
   - LZ5 (rückwärts denken) steckt nur in der „Probe“-Zeile. Eine echte Rückwärts-Aufgabe im Experten-Modus („Ziel-Durchschnitt wählen, Becher bauen“) wäre ein späterer Ausbau (Wettbewerb 2c).
   - Die Etappe „Üben“ enthält jetzt auch „Geschafft ✓“. Mit Schritt 8 (Würfel-Brücke) wird die Reihenfolge noch einmal angepasst.
 
+## Einführung wie im Heft (15.11.2026, auf Joshs Wunsch)
+- Neu: zwei Startseiten im Lernpfad vor „Das Schulfest“: „Hallo!“ (Schulfest an der Walschule, Klasse 6a, Ziel „fairer Vergleich“) und „Die Teams“ (beide Teams mit Symbol und allen neun Namen aus `TEAMS`). Je zwei kurze Sätze, ohne die Wörter „Durchschnitt“ und „Ausgleichswert“.
+- Der Titel in der Kopfzeile wechselt mit dem Modus: Im Lernpfad „Mathewelt: Auf dem Schulfest“, im Freien Labor weiter „Mathewelt – Wasser aufteilen“. Der Seitentitel im Browser und das Willkommensfenster erzählen ebenfalls vom Schulfest. Auch die Leitfrage „Unsere Frage: Wie vergleicht man Teams fair?“ ersetzt „Wie kann man Wasser gerecht aufteilen?“ (nahm die Lösung vorweg). Ein Regeltest sichert das.
+- Hinter dem Willkommensfenster ist der Hintergrund ausgeblendet (das Labor nannte dort schon „Ausgleichswert“).
+- Der Heft-Satz „Dabei lernt ihr einen neuen Begriff kennen – den Durchschnitt“ fehlt bewusst: „Durchschnitt“ kommt erst ab Heft-Aufgabe 3. Der Hinweis zur Kleingruppe steht klein im Willkommensfenster.
+- Offen: Vorlesen-Knopf für die neuen Seiten (Dezember).
+
 ## Reihenfolge und Arbeitsweise
 - Jeder Schritt: Test zuerst (rot), dann bauen (grün), `npm test` mit Anzahl nennen, ein Thema pro Commit auf Deutsch.
 - Plan Mode bei allem über etwa 30 Zeilen Änderung (Schritte 2 bis 8). `entwickler` und `gui-designer` **nie gleichzeitig** an `index.html`.

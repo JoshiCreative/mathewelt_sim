@@ -82,6 +82,36 @@ for (const datei of toolDateien()) {
         assert.doesNotMatch(text, /Beobachten|Vorhersagen|Selbst machen/);
         assert.doesNotMatch(html, /const TEILE\b/, "die alte Leiste TEILE ist ersetzt");
       });
+      // Einführung wie im Heft: Der Titel nimmt die Lösung ("Wasser aufteilen", "gerecht verteilen") nicht vorweg.
+      it("Seitentitel und Willkommensfenster erzählen vom Schulfest, ohne Wasser balancieren/aufteilen", () => {
+        const titel = html.match(/<title>([^<]*)<\/title>/);
+        assert.ok(titel, "<title> fehlt");
+        assert.match(titel[1], /Schulfest/);
+        assert.doesNotMatch(titel[1], /Wasser/);
+        const willkommen = html.match(/id="willkommen-titel">([^<]*)</);
+        assert.ok(willkommen, "Willkommens-Titel fehlt");
+        assert.match(willkommen[1], /Schulfest/);
+      });
+      it("Der Titel in der Kopfzeile wechselt mit dem Modus: Lernpfad erzählt, Labor nennt die Aufgabe", () => {
+        const lern = html.match(/const TITEL_LERNPFAD = "([^"]+)"/);
+        const labor = html.match(/const TITEL_LABOR = "([^"]+)"/);
+        assert.ok(lern && labor, "TITEL_LERNPFAD und TITEL_LABOR fehlen");
+        assert.match(lern[1], /Schulfest/);
+        assert.doesNotMatch(lern[1], /aufteilen|verteilen/);
+        assert.match(labor[1], /Wasser aufteilen/);
+        assert.match(html, /id="seitentitel"/);
+      });
+      it("Die Leitfrage im Lernpfad fragt nach dem fairen Vergleich, nicht nach dem Wasser aufteilen", () => {
+        const frage = html.match(/class="lp-leitfrage">([\s\S]*?)<\/p>/);
+        assert.ok(frage, "Leitfrage fehlt");
+        assert.match(frage[1], /fair/i);
+        assert.doesNotMatch(frage[1], /aufteilen|verteilen/);
+      });
+      it("Der Lernpfad beginnt mit der Einführung (Hallo!, Die Teams) vor \"Das Schulfest\"", () => {
+        const start = html.indexOf("const LP_STATIONEN");
+        const stationen = [...html.slice(start).matchAll(/titel: "([^"]+)"/g)].map((m) => m[1]);
+        assert.deepEqual(stationen.slice(0, 3), ["Hallo!", "Die Teams", "Das Schulfest"]);
+      });
       it("Kästchen und Achse nutzen dieselbe Einheit (--einh)", () => {
         const stapel = html.match(/\.saeule \.stapel\s*\{([^}]*)\}/);
         assert.ok(stapel && /height:\s*calc\(var\(--einh\)\s*\*\s*20\)/.test(stapel[1]),

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Mathewelt – Wasser balancieren (Simulation)</title>
+  <title>Mathewelt: Auf dem Schulfest</title>
   <style>
     /* Farbpalette: alle Paare für Text erreichen WCAG AA (mind. 4,5:1) */
     :root {
@@ -476,6 +476,8 @@
       padding: 16px;
     }
     .willkommen[hidden] { display: none; }
+    /* Solange das Willkommensfenster offen ist, bleibt der Hintergrund leer (Platz bleibt, nichts springt) */
+    body.willkommen-offen main, body.willkommen-offen header .intro, body.willkommen-offen .lehrkraft-presets { visibility: hidden; }
     .willkommen-karte {
       background: var(--card);
       border: 3px solid var(--kontur);
@@ -811,6 +813,13 @@
     .uebung-tipp-knopf { background: var(--holz); color: var(--text); }
     .uebung-tipp-knopf:disabled { background: var(--flaeche); color: var(--text-leise); cursor: default; }
 
+    /* Einführung: Teamkarten mit Namen. Unicorns durchgezogener, Mathe-Asse gestrichelter Rand (nicht nur Farbe). */
+    .lp-teamkarten { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 8px 0; }
+    .lp-teamkarte { border: 3px solid var(--kontur); border-radius: 16px; padding: 8px 12px; }
+    .lp-teamkarte p { margin: 4px 0 0 0; font-size: 1rem; line-height: 1.3; }
+    .lp-teamkarte.u { background: var(--u-hell); border-left: 10px solid var(--u); }
+    .lp-teamkarte.m { background: var(--m-hell); border-left: 10px dashed var(--m); }
+
     /* Vermutung: keine Wertung, neutrale Rückmeldung */
     .lp-rueckmeldung.vermutung { background: var(--rueck-hell); border-color: var(--karte-rand); color: var(--text); }
 
@@ -954,7 +963,9 @@
   </svg>
 
   <header>
-    <h1>Mathewelt – Wasser aufteilen</h1>
+    <!-- Der Titel wechselt mit dem Modus (siehe TITEL_LERNPFAD und TITEL_LABOR): Im Lernpfad erzählt er vom Schulfest,
+         "Wasser aufteilen" würde die Lösung vorwegnehmen. Im Freien Labor ist das Aufteilen die Aufgabe. -->
+    <h1 id="seitentitel">Mathewelt: Auf dem Schulfest</h1>
     <p class="intro">
       Hallo, dein Ziel ist es, das Wasser innerhalb der Teams gerecht zu verteilen. Mit der Pipette kannst du Wasser von einem Becher aufnehmen und auf andere Becher des Teams verteilen. Finde für beide Teams den Ausgleichswert.
     </p>
@@ -969,7 +980,7 @@
 
   <main>
     <section class="lp-rahmen lp-nur" aria-label="Lernpfad">
-      <p class="lp-leitfrage">🔍 <strong>Unsere Frage:</strong> Wie kann man Wasser gerecht aufteilen?</p>
+      <p class="lp-leitfrage">🔍 <strong>Unsere Frage:</strong> Wie vergleicht man Teams fair?</p>
       <ol class="lp-teile" id="lp-teile"></ol>
       <h2 class="lp-titel" id="lp-titel"></h2>
       <div class="lp-auftrag" id="lp-auftrag-karte">
@@ -1144,12 +1155,12 @@
 
   <div id="willkommen" class="willkommen" role="dialog" aria-modal="true" aria-labelledby="willkommen-titel" hidden>
     <div class="willkommen-karte">
-      <h2 id="willkommen-titel">Willkommen in der Mathewelt! 💧</h2>
-      <p>Hier geht es um Wasser in Bechern. Finde heraus, wie man es gerecht aufteilt.</p>
+      <h2 id="willkommen-titel">Willkommen auf dem Schulfest! 🎪</h2>
+      <p>Hier findest du heraus, wie Teams fair verglichen werden.</p>
       <div class="button-row">
         <button class="lp-knopf gross" onclick="modusWaehlen('lernpfad')">Los geht's!</button>
       </div>
-      <p class="willkommen-klein">„Los geht's" führt dich Schritt für Schritt.</p>
+      <p class="willkommen-klein">Am besten zu zweit oder zu dritt: Vergleicht eure Ideen.</p>
       <div class="willkommen-labor">
         <button class="lp-knopf labor-klein" onclick="modusWaehlen('labor')">Freies Labor (für Lehrkräfte)</button>
       </div>
@@ -2209,6 +2220,36 @@
 
     const LP_STATIONEN = [
       {
+        // Einführung wie im Heft ("Hallo! ... Schulfest der Walschule"): kurz, ohne Fachwörter (kein "Durchschnitt",
+        // kein "Ausgleichswert"), damit nichts vorweggenommen wird. Zwei Seiten, je zwei kurze Sätze.
+        etappe: "schulfest",
+        zeige: "keins",
+        titel: "Hallo!",
+        pause: true,
+        summe: "nein",
+        auftrag: () => "",
+        inhalt: () => `
+          <p>Heute ist <strong>Schulfest</strong> an der Walschule. Die Klasse 6a macht Wettbewerbe.</p>
+          <p class="lp-erklaerung">Du hilfst mit: Finde einen <strong>fairen Vergleich</strong>.</p>`,
+        sperre: () => null
+      },
+      {
+        // Die Teams mit allen Namen (Heft). Team-Unterscheidung: Name, Symbol und Rahmenform, nie nur Farbe.
+        etappe: "schulfest",
+        zeige: "keins",
+        titel: "Die Teams",
+        pause: true,
+        summe: "nein",
+        auftrag: () => "",
+        inhalt: () => `
+          <div class="lp-teamkarten">
+            <div class="lp-teamkarte u"><strong><span aria-hidden="true">${TEAMS.u.symbol}</span> ${TEAMS.u.name}</strong><p>${TEAMS.u.namen.join(", ")}</p></div>
+            <div class="lp-teamkarte m"><strong><span aria-hidden="true">${TEAMS.m.symbol}</span> ${TEAMS.m.name}</strong><p>${TEAMS.m.namen.join(", ")}</p></div>
+          </div>
+          <p class="lp-erklaerung">Zwei Teams wollen gewinnen. Gleich siehst du ihre Becher.</p>`,
+        sperre: () => null
+      },
+      {
         // Etappe "Schulfest": Ausgangssituation (Heft Wettbewerb 1) und erste Vermutung.
         // Vermutung: Jede Antwort darf weiter. Die Summen bleiben versteckt (Spoiler-Regel).
         etappe: "schulfest",
@@ -3009,9 +3050,14 @@
 
     // behalten = true: Der Lernpfad wird an der alten Stelle fortgesetzt (Rückweg aus dem Üben im Labor),
     // sonst startet er von vorn. Das Labor zeigt die Übungs-Karte nur, wenn der Lernpfad es verlangt hat (uebungStartet).
+    const TITEL_LERNPFAD = "Mathewelt: Auf dem Schulfest";
+    const TITEL_LABOR = "Mathewelt – Wasser aufteilen";
+
     function modusWaehlen(neu, behalten = false) {
       const uebungAn = neu === "labor" && uebungStartet;
       uebungStartet = false;
+      document.getElementById("seitentitel").textContent = neu === "lernpfad" ? TITEL_LERNPFAD : TITEL_LABOR;
+      document.body.classList.remove("willkommen-offen");
       uebung.aktiv = uebungAn; // früh setzen: stufeStarten wählt damit die Übungs-Startmengen
       modus = neu;
       try { sessionStorage.setItem("mw_modus", neu); } catch (e) { /* Speichern nicht möglich: egal */ }
@@ -3066,6 +3112,8 @@
       if (gespeichert === "lernpfad" || gespeichert === "labor") {
         modusWaehlen(gespeichert);
       } else {
+        // Hinter dem Willkommensfenster soll nichts durchscheinen (Labor-Text nennt schon den Ausgleichswert)
+        document.body.classList.add("willkommen-offen");
         document.getElementById("willkommen").hidden = false;
       }
     }
