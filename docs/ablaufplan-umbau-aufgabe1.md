@@ -101,6 +101,18 @@ Anzeige oben: eine **Etappenleiste mit Symbolen** statt „Teil 1, 2, 3". Wettbe
   - Im Hochformat (768×1024) läuft die Station „Schätzen“ mit beiden Tipps und Zähler um etwa 50 px über die Fußleiste, alle anderen Zustände passen. Beim iPad-Test ansehen.
   - Mathe-Asse schätzen nicht noch einmal (Heft sagt „genauso vorgehen“). Eine kleine Ja/Nein-Frage „mehr oder weniger als bei den Unicorns?“ wäre ein Ausbau.
 
+## Stand Schritt 6 (15.11.2026)
+- Erledigt: `vermutungAuswertung` im LOGIC-Block mit Tests (173 grün). Der Lernpfad hat jetzt 21 Stationen und fünf Etappen in der Leiste: Schulfest, Marla und Monika, Fair machen, Neues Wort, Wer gewinnt?.
+- Neu in „Neues Wort“: „Wie nennen wir das?“ (das Wort „Ausgleichswert“ kommt erst nach dem eigenen Finden von 16 und 15, mit Erklärung „wie viel jedes Kind hat, wenn alle gleich viel haben“), „Was ist gleich geblieben?“ (jetzt hier, mit eigenen Rückmeldungen und der Summe, die gleich blieb) und „Welche Rechnung passt?“ (Brücke zur Rechnung: 75 geteilt durch 5; falsche Wege: durch 4 geteilt, nur die Summe, höchster minus niedrigster Wert).
+- Neu in „Wer gewinnt?“: „Fairer Vergleich“ greift die Vermutung vom Schulfest wieder auf („Du hattest die Mathe-Asse vermutet. Fair verglichen gewinnen aber die Unicorns.“), neue Station „Wer hat recht?“ (Ausgleichswert statt höchster Wert oder Summe) greift die Vermutung „Wessen Vorschlag ist fair?“ auf. „Geschafft ✓“ nennt Unicorns und Mathe-Asse statt ZORRO, kürzer.
+- **Wichtiger Fund (Spoiler-Prüfer):** Der „?“-Tooltip am Ausgleichswert-Abzeichen erklärt den Begriff wörtlich und wird vorgelesen. In „Wie nennen wir das?“ bleibt das Abzeichen deshalb verborgen, bis die Frage richtig beantwortet ist (`badgeAus` der Station). In den Etappen davor ist es per CSS ausgeblendet.
+- **Aus dem Didaktik-Bericht umgesetzt:** Tipps sprechen bei Bechern von Bechern (nicht Säulen), Rückmeldungen nennen die richtige Option nicht mehr beim Namen, Optionen gemischt und ähnlich lang, Titel „Welche Rechnung passt?“ (es wird eine Rechnung gewählt, nicht gerechnet), Abschlussseite kürzer.
+- **Offen:**
+  - „Satz beenden“ und „Wer hat recht?“ wirken ähnlich (beide: Summe, höchster Wert, Ausgleichswert). Beide bleiben, weil Satzbaustein und „Wer hat recht?“ aus Joshs Wunsch stammen. Entscheidung, ob eine wegfällt, bei Josh.
+  - Das Kind rechnet nicht selbst, es wählt die Rechnung (LZ2 halb). Eine Eingabe mit Zahlen wäre ein Ausbau.
+  - Der „?“-Tooltip bleibt am Becher-Abzeichen nur per Hover/Fokus bedienbar (Regel „Tooltips brauchen eine Tap-Alternative“). Am iPad prüfen und ggf. nacharbeiten.
+  - LZ3 (Tabelle), LZ5 (rückwärts) und der Vorlesen-Knopf (LZ8) sind noch nicht da.
+
 ## Reihenfolge und Arbeitsweise
 - Jeder Schritt: Test zuerst (rot), dann bauen (grün), `npm test` mit Anzahl nennen, ein Thema pro Commit auf Deutsch.
 - Plan Mode bei allem über etwa 30 Zeilen Änderung (Schritte 2 bis 8). `entwickler` und `gui-designer` **nie gleichzeitig** an `index.html`.

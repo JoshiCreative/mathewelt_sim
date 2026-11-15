@@ -522,9 +522,11 @@
     body.lernpfad .student-input-section,
     body.lernpfad .results,
     body.lp-pause .teams-grid { display: none; }
-    /* Das Wort "Ausgleichswert" kommt erst später (Etappe "Neues Wort"): davor kein Abzeichen mit dem Wort zeigen */
+    /* Das Wort "Ausgleichswert" kommt erst in der Etappe "Neues Wort": davor kein Abzeichen mit dem Wort zeigen */
     body.lernpfad[data-lp-etappe="schulfest"] .ausgleich-badge,
-    body.lernpfad[data-lp-etappe="streit"] .ausgleich-badge { display: none; }
+    body.lernpfad[data-lp-etappe="streit"] .ausgleich-badge,
+    body.lernpfad[data-lp-etappe="fair"] .ausgleich-badge,
+    body.lernpfad.lp-badge-aus .ausgleich-badge { display: none; }
     /* Waage-Stationen: Bühne nur dort zeigen, Teams dort ausblenden (Feinschliff: gui-designer) */
     body:not(.lp-zeige-waage) #waage-buehne { display: none; }
     body.lernpfad.lp-zeige-waage .teams-grid,
@@ -1314,6 +1316,18 @@
       return werte.length ? (Math.min(...werte) + Math.max(...werte)) / 2 : null;
     }
 
+    // Vermutung vom Schulfest mit dem fairen Ergebnis vergleichen. index: 0 = Team A, 1 = Team B, 2 = "nicht sicher".
+    // Ergebnis: "richtig", "falsch", "unsicher", "gleich" (beide Teams gleich gut, eine Team-Vermutung ist dann
+    // weder richtig noch falsch) oder null (keine gültige Vermutung oder leeres Team).
+    function vermutungAuswertung(index, a, b) {
+      if (![0, 1, 2].includes(index)) return null;
+      const sieger = siegerTeam(a, b);
+      if (sieger === null) return null;
+      if (index === 2) return "unsicher";
+      if (sieger === 2) return "gleich";
+      return index === sieger ? "richtig" : "falsch";
+    }
+
     // Was hat ein Kind geschätzt? "richtig", "hoechster", "haeufigster", "niedrigster", "mitte" (zwischen kleinstem
     // und größtem Wert), "falscheAnzahl" (Summe durch ein Kind mehr oder weniger geteilt, gerundet), sonst "andere".
     // null bei leerer Liste oder ungültiger Zahl. Die Reihenfolge der Prüfung ist festgelegt: Ist eine Zahl
@@ -1384,7 +1398,7 @@
                     nimmWasser, gibWasser, runde, kindDazuAnfaenger, kindWegAnfaenger, summeSichtbar,
                     waageNeigung, umgiessen, stapleUm, alleGleich, siegerTeam, summeTaeuscht,
                     TEAMS, haeufigsterWert, mitteMinMax, ETAPPEN, etappenStatus, sichtbareEtappen,
-                    wertNachRegel, siegerNachRegel, schaetzArt, schaetzOptionen };
+                    wertNachRegel, siegerNachRegel, vermutungAuswertung, schaetzArt, schaetzOptionen };
     /* LOGIC-END */
 
     // Start-Presets angepasst, damit die Summen glatt durch die Kinder-Anzahl teilbar sind!
@@ -2135,7 +2149,7 @@
       {
         etappe: "fair",
         zeige: "waage",
-        titel: "Neues Wort: Ausgleichswert",
+        titel: "Wie viel zusammen?",
         summe: "nein",
         auftrag: () => "Jetzt haben beide Becher gleich viel. Wie viel Wasser ist es <strong>zusammen</strong>?",
         inhalt: () => lpFrage("zusammen", ["10 ml", "20 ml", "14 ml"], 1,
@@ -2144,8 +2158,7 @@
             2: "14 ml hatte Becher A am Anfang. Zähle beide Becher zusammen." })
           + (lpAntworten.zusammen === 1 ? `
           <div class="lp-erklaerung">
-            <strong>Neues Wort: Ausgleichswert</strong><br>
-            So viel Wasser hat jeder Becher, wenn alles fair verteilt ist. Hier sind es ${ausgleichswert(lpWaage)} ml.
+            Fair verteilt heißt: Jeder Becher hat gleich viel. Hier sind es ${ausgleichswert(lpWaage)} ml in jedem Becher.
           </div>` : ""),
         geloest: () => lpAntworten.zusammen === 1,
         sperre: () => lpAntworten.zusammen === 1 ? null
@@ -2230,24 +2243,68 @@
           ? null : "Tippe zuerst auf „Mathematisch exakt ausgleichen“."
       },
       {
-        etappe: "fair",
+        // Etappe "Neues Wort": Erst jetzt, nach dem eigenen Finden von 16 und 15, bekommt der Wert seinen Namen.
+        etappe: "wort",
+        zeige: "teams",
+        titel: "Wie nennen wir das?",
+        summe: "nein",
+        // Der Tooltip des Abzeichens erklärt den Ausgleichswert wörtlich (= die Antwort): erst nach der richtigen Antwort zeigen
+        badgeAus: () => lpAntworten.wort !== 1,
+        // Diese Station zeigt Becher, keine Säulen: Tipps sprechen deshalb von Bechern und ml
+        tipps: ["Schau auf die Becher: Wie viel hat jetzt jedes Kind?",
+                `Bei den ${TEAMS.u.name} hat jetzt jedes Kind ${ausgleichswert(TEAMS.u.start)} ml. Was sagt dieser Wert über jedes Kind?`],
+        geloest: () => lpAntworten.wort === 1,
+        auftrag: () => `Deine Werte, <strong>${ausgleichswert(TEAMS.u.start)} ml</strong> und <strong>${ausgleichswert(TEAMS.m.start)} ml</strong>, nennt man <strong>Ausgleichswert</strong>. Was ist das?`,
+        inhalt: () => lpFrage("wort",
+          ["wie viel Wasser alle Kinder des Teams zusammen haben", "wie viel jedes Kind hat, wenn alle gleich viel haben", "wie viel das Kind mit dem höchsten Becher hat"], 1,
+          "Genau. Der Ausgleichswert ist der faire Wert für jedes Kind: So viel hätte jedes Kind, wenn alle gleich viel hätten.",
+          { 0: "Das ist die Summe. Hier geht es um einen Wert für jedes einzelne Kind.",
+            2: "Ein einzelner Becher sagt nichts über das ganze Team. Schau auf alle Becher." }),
+        sperre: () => lpAntworten.wort === 1 ? null
+          : lpAntworten.wort === undefined ? "Wähle zuerst eine Antwort." : "Probiere es noch einmal."
+      },
+      {
+        etappe: "wort",
         zeige: "teams",
         titel: "Was ist gleich geblieben?",
         summe: "tipp",
         tipps: ["Weißt du noch, wie viel Wasser jedes Team am Anfang zusammen hatte?",
-                "Unter den Bechern steht jetzt die Summe nach dem Ausgleichen. Vergleiche sie mit vorher."],
+                `Am Anfang hatten die ${TEAMS.u.name} zusammen ${summe(TEAMS.u.start)} ml. Unter den Bechern steht jetzt die Summe nach dem Ausgleichen. Vergleiche sie.`],
         geloest: () => lpAntworten.gleich === 0,
         auftrag: () => "Jetzt hat in jedem Team jedes Kind gleich viel. Was ist beim Ausgleichen <strong>gleich geblieben</strong>?",
         inhalt: () => lpFrage("gleich", ["Die Summe des Teams", "Die Menge in jedem Becher", "Nichts ist gleich geblieben"], 0,
           "Richtig. Es geht kein Wasser verloren. Es wird nur anders verteilt.",
-          "Was ist vorher und nachher gleich? Der Tipp-Knopf hilft dir.")
+          { 1: "Die Becher sind jetzt alle gleich voll. Vorher waren sie verschieden. Was ist trotzdem gleich geblieben? Der Tipp-Knopf hilft dir.",
+            2: "Doch: Beim Ausgleichen ist etwas gleich geblieben. Was ist vorher und nachher gleich? Der Tipp-Knopf hilft dir." })
           + (lpAntworten.gleich === 0 ? `
           <div class="lp-erklaerung">
-            <strong>Wieder der Ausgleichswert</strong><br>
-            Bei den Unicorns sind es ${ausgleichswert(data.u.values)} ml, bei den Mathe-Assen ${ausgleichswert(data.m.values)} ml.
+            Die ${TEAMS.u.name} haben immer noch zusammen <strong>${summe(data.u.values)} ml</strong>, die ${TEAMS.m.name} <strong>${summe(data.m.values)} ml</strong>. Nur die Verteilung ist anders.
           </div>` : ""),
         sperre: () => lpAntworten.gleich === 0 ? null
           : lpAntworten.gleich === undefined ? "Wähle zuerst eine Antwort." : "Probiere es noch einmal."
+      },
+      {
+        // Brücke zur Rechnung (LZ2): Welche Rechnung passt? Antworten per Antippen. Falsche Wege: nur die Summe,
+        // durch die falsche Anzahl geteilt (Kinderzahl des anderen Teams), Unterschied von höchstem und niedrigstem Wert.
+        etappe: "wort",
+        zeige: "keins",
+        titel: "Welche Rechnung passt?",
+        summe: "tipp",
+        tipps: ["Der Ausgleichswert ist das, was jedes Kind bekommt. Erst alles zusammen, dann auf die Kinder verteilen.",
+                `Die ${TEAMS.m.name} sind ${TEAMS.m.start.length} Kinder. Zusammen haben sie ${summe(TEAMS.m.start)} ml.`],
+        geloest: () => lpAntworten.rechnung === 2,
+        auftrag: () => `Welche Rechnung ergibt den Ausgleichswert der <strong>${TEAMS.m.name}</strong>?`,
+        inhalt: () => lpFrage("rechnung",
+          [`${summe(TEAMS.m.start)} geteilt durch ${TEAMS.u.start.length}`,
+           `${TEAMS.m.start.join(" + ")}`,
+           `${summe(TEAMS.m.start)} geteilt durch ${TEAMS.m.start.length}`,
+           `${Math.max(...TEAMS.m.start)} minus ${Math.min(...TEAMS.m.start)}`], 2,
+          `Genau. ${summe(TEAMS.m.start)} geteilt durch ${TEAMS.m.start.length} ist ${ausgleichswert(TEAMS.m.start)}. So viele ml hat jedes Kind bei den ${TEAMS.m.name}.`,
+          { 0: `Du hast durch ${TEAMS.u.start.length} geteilt. Zähle die Kinder der ${TEAMS.m.name} noch einmal.`,
+            1: "Das ist nur das Zusammenzählen. Es fehlt noch der zweite Schritt: auf die Kinder verteilen.",
+            3: "Das ist der Unterschied zwischen dem höchsten und dem niedrigsten Wert. Der Ausgleichswert verteilt alles gerecht auf alle Kinder." }),
+        sperre: () => lpAntworten.rechnung === 2 ? null
+          : lpAntworten.rechnung === undefined ? "Wähle zuerst eine Antwort." : "Probiere es noch einmal."
       },
       {
         // Teil 3: Sieger-Vergleich (Heft 1d). Die Becher sind bewusst ausgeblendet, sonst stünde die
@@ -2266,7 +2323,8 @@
         inhalt: () => lpFrage("sieger", ["Unicorns", "Mathe-Asse", "Beide gleich gut"], siegerTeam(data.u.values, data.m.values),
           `Genau. Im Ausgleich haben die Unicorns ${ausgleichswert(data.u.values)} ml und die Mathe-Asse ${ausgleichswert(data.m.values)} ml.`,
           { 1: "Zusammen haben die Mathe-Asse mehr. Sie sind aber auch mehr Kinder. Was bekommt jedes Kind, wenn fair verteilt ist? Der Tipp-Knopf hilft dir.",
-            2: "Schau noch einmal: Haben beide Teams denselben Ausgleichswert? Der Tipp-Knopf hilft dir." }),
+            2: "Schau noch einmal: Haben beide Teams denselben Ausgleichswert? Der Tipp-Knopf hilft dir." })
+          + (lpAntworten.sieger === siegerTeam(data.u.values, data.m.values) ? lpVermutungText() : ""),
         sperre: () => lpAntworten.sieger === siegerTeam(data.u.values, data.m.values) ? null
           : lpAntworten.sieger === undefined ? "Wähle zuerst eine Antwort." : "Probiere es noch einmal."
       },
@@ -2278,17 +2336,36 @@
         summe: "nein",
         tipps: ["Was bekommt jedes Kind, wenn alle gleich viel hätten?",
                 `Der Ausgleichswert der Unicorns ist ${ausgleichswert(data.u.values)} ml, der der Mathe-Asse ${ausgleichswert(data.m.values)} ml. Welcher Satz passt dazu?`],
-        geloest: () => lpAntworten.grund === 2,
+        geloest: () => lpAntworten.grund === 1,
         auftrag: () => "Beende den Satz: <strong>Die Unicorns gewinnen, weil …</strong>",
         inhalt: () => lpFrage("grund",
-          ["sie zusammen mehr Wasser haben",
-           "ein Kind bei ihnen den höchsten Wert hat",
-           "wenn alle gleich viel hätten, jedes Kind bei ihnen mehr hätte"], 2,
+          ["alle Kinder zusammen mehr Wasser haben",
+           "bei gleicher Verteilung jedes Kind mehr hätte",
+           "ein Kind bei ihnen den höchsten Wert hat"], 1,
           `Genau. Wenn alle gleich viel hätten, hätte bei den Unicorns jedes Kind ${ausgleichswert(data.u.values)} ml und bei den Mathe-Assen ${ausgleichswert(data.m.values)} ml.`,
           { 0: "Zusammen haben die Mathe-Asse mehr. Sie sind aber auch mehr Kinder. Vergleiche, was jedes Kind hat.",
-            1: `Ein Kind hat ${Math.max(...data.u.orig)} ml, ein anderes nur ${Math.min(...data.u.orig)} ml. Ein einzelnes Kind entscheidet nicht allein. Wie viel hat jedes Kind, wenn alle gleich viel haben?` }),
-        sperre: () => lpAntworten.grund === 2 ? null
+            2: `Ein Kind hat ${Math.max(...data.u.orig)} ml, ein anderes nur ${Math.min(...data.u.orig)} ml. Ein einzelnes Kind entscheidet nicht allein. Wie viel hat jedes Kind, wenn alle gleich viel haben?` }),
+        sperre: () => lpAntworten.grund === 1 ? null
           : lpAntworten.grund === undefined ? "Wähle zuerst eine Antwort." : "Probiere es noch einmal."
+      },
+      {
+        // Heft 1d: Welcher Vergleichswert ist fair? Greift die Vermutung "Wessen Vorschlag ist fair?" vom Anfang wieder auf.
+        etappe: "sieger",
+        zeige: "keins",
+        titel: "Wer hat recht?",
+        summe: "nein",
+        tipps: ["Welcher Wert zählt alle Kinder gleich und hängt nicht davon ab, wie groß das Team ist?",
+                "Der Ausgleichswert: Jedes Kind bekommt gleich viel."],
+        geloest: () => lpAntworten.wertFair === 0,
+        auftrag: () => "Marla und Monika wollten die Teams vergleichen. <strong>Welcher Wert ist fair?</strong>",
+        inhalt: () => lpFrage("wertFair",
+          ["Der Ausgleichswert", "Der höchste Wert (Marla)", "Die Summe (Monika)"], 0,
+          "Genau. Beim Ausgleichswert zählen alle Kinder gleich, und es kommt nicht auf die Größe des Teams an.",
+          { 1: "Bei Marlas Regel zählt nur ein Kind. Welcher Wert zählt alle Kinder?",
+            2: "Bei Monikas Regel hilft es, mehr Kinder im Team zu haben. Welcher Wert hängt nicht von der Teamgröße ab?" })
+          + (lpAntworten.wertFair === 0 ? lpRechtText() : ""),
+        sperre: () => lpAntworten.wertFair === 0 ? null
+          : lpAntworten.wertFair === undefined ? "Wähle zuerst eine Antwort." : "Probiere es noch einmal."
       },
       {
         etappe: "sieger",
@@ -2299,9 +2376,10 @@
         summe: "ja",
         auftrag: () => "",
         inhalt: () => `
-          <p>Wasser, Waage, Säulen: Die Menge bleibt immer gleich, sie wird nur gerecht verteilt.
-          Bei ${TEAMS.z.name}: ${summe(TEAMS.z.start)} geteilt durch ${TEAMS.z.start.length} ist ${ausgleichswert(TEAMS.z.start)}.
-          So rechnest du den Ausgleichswert: alles zusammenzählen und durch die Anzahl teilen.</p>
+          <p>Die Menge bleibt gleich. Sie wird nur gerecht verteilt.</p>
+          <p class="lp-erklaerung"><strong>Ausgleichswert:</strong> alles zusammenzählen und durch die Anzahl teilen.<br>
+          ${TEAMS.u.name}: ${summe(TEAMS.u.start)} geteilt durch ${TEAMS.u.start.length} ist ${ausgleichswert(TEAMS.u.start)}.<br>
+          ${TEAMS.m.name}: ${summe(TEAMS.m.start)} geteilt durch ${TEAMS.m.start.length} ist ${ausgleichswert(TEAMS.m.start)}.</p>
           <div class="button-row"><button class="lp-knopf" onclick="modusWaehlen('labor')">Zum Freien Labor</button></div>`,
         sperre: () => null
       }
@@ -2327,6 +2405,29 @@
           : `<p class="lp-rueckmeldung nochmal">↻ ${lpNochmalText(textNochmal, gewaehlt)}</p>`;
       }
       return `<div class="lp-optionen">${knoepfe}</div><div aria-live="polite">${rueckmeldung}</div>`;
+    }
+
+    // Greift die Vermutung vom Schulfest ("Wer hat wohl gewonnen?") auf, wenn das Ergebnis feststeht.
+    function lpVermutungText() {
+      const v = lpAntworten.vermutung;
+      const art = vermutungAuswertung(v, TEAMS.u.start, TEAMS.m.start);
+      const team = v === 0 ? TEAMS.u : TEAMS.m;
+      const text = art === "richtig" ? `Du hattest die ${team.name} vermutet. Das stimmt!`
+        : art === "falsch" ? `Du hattest die ${team.name} vermutet. Fair verglichen gewinnen aber die ${(v === 0 ? TEAMS.m : TEAMS.u).name}. Gut, dass du vermutet hast.`
+        : art === "unsicher" ? "Du warst am Anfang nicht sicher. Jetzt weißt du es."
+        : "";
+      return text ? `<div class="lp-erklaerung">${text}</div>` : "";
+    }
+
+    // Greift die Vermutung "Wessen Vorschlag ist wohl fair?" vom Anfang auf (Antwortindex: 0 Marla, 1 Monika, 2 beide, 3 keine).
+    function lpRechtText() {
+      const r = lpAntworten.recht;
+      const text = r === 0 ? "Du hattest gedacht, Marlas Vorschlag ist fair. Jetzt weißt du: Dabei zählt nur ein Kind."
+        : r === 1 ? "Du hattest gedacht, Monikas Vorschlag ist fair. Jetzt weißt du: Dabei hilft ein größeres Team."
+        : r === 2 ? "Du hattest gedacht, beide Vorschläge sind fair. Jetzt weißt du: Der Ausgleichswert ist fairer als beide."
+        : r === 3 ? "Du hattest gedacht, keiner der beiden Vorschläge ist fair. Das stimmt: Der Ausgleichswert ist fairer."
+        : "";
+      return text ? `<div class="lp-erklaerung">${text}</div>` : "";
     }
 
     // Vermutung: Jede Antwort ist erlaubt und bekommt eine eigene, neutrale Rückmeldung (kein "richtig" oder "falsch").
@@ -2622,6 +2723,7 @@
       const st = LP_STATIONEN[lpSchritt];
       document.body.classList.toggle("lp-pause", !!st.pause);
       document.body.setAttribute("data-lp-etappe", st.etappe); // für Regeln, die nur in bestimmten Etappen gelten
+      document.body.classList.toggle("lp-badge-aus", !!(st.badgeAus && st.badgeAus())); // Station verlangt: Ausgleichswert-Abzeichen aus
       // Was zeigt die Station: Waage, Teams oder nichts
       for (const z of ["waage", "teams", "saeulen", "keins"]) document.body.classList.toggle("lp-zeige-" + z, st.zeige === z);
       // Summen-Badges verstecken, wenn die Station es verlangt (Spoiler-Regel)

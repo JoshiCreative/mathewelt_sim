@@ -232,6 +232,38 @@ if (L) {
       });
     });
 
+    // Vermutung vom Schulfest ("Wer hat wohl gewonnen?") mit dem fairen Ergebnis vergleichen
+    describe("vermutungAuswertung", () => {
+      const u = [15, 17, 12, 20], m = [13, 15, 15, 14, 18];
+      it("Unicorns vermutet (0): richtig, denn die Unicorns gewinnen fair", () => {
+        assert.equal(L.vermutungAuswertung(0, u, m), "richtig");
+      });
+      it("Mathe-Asse vermutet (1): falsch", () => {
+        assert.equal(L.vermutungAuswertung(1, u, m), "falsch");
+      });
+      it("nicht sicher (2): unsicher, weder richtig noch falsch", () => {
+        assert.equal(L.vermutungAuswertung(2, u, m), "unsicher");
+      });
+      it("Gleichstand (Aufgabe 2): eine Team-Vermutung ist weder richtig noch falsch -> gleich", () => {
+        const a = [4, 4, 3, 1], b = [3, 2, 4, 1, 5];
+        assert.equal(L.vermutungAuswertung(0, a, b), "gleich");
+        assert.equal(L.vermutungAuswertung(1, a, b), "gleich");
+        assert.equal(L.vermutungAuswertung(2, a, b), "unsicher");
+      });
+      it("Reihenfolge der Teams: Mathe-Asse als Team A, Vermutung 0 ist dann falsch", () => {
+        assert.equal(L.vermutungAuswertung(0, m, u), "falsch");
+        assert.equal(L.vermutungAuswertung(1, m, u), "richtig");
+      });
+      it("keine Vermutung, ungültiger Index oder leeres Team gibt null", () => {
+        assert.equal(L.vermutungAuswertung(undefined, u, m), null);
+        assert.equal(L.vermutungAuswertung(3, u, m), null);
+        assert.equal(L.vermutungAuswertung(-1, u, m), null);
+        assert.equal(L.vermutungAuswertung(0.5, u, m), null);
+        assert.equal(L.vermutungAuswertung(0, [], m), null);
+        assert.equal(L.vermutungAuswertung(2, u, []), null);
+      });
+    });
+
     // Schätzstation: Antwortzahlen und Art der Schätzung (aus den Teamwerten, nicht fest verdrahtet)
     describe("schaetzOptionen und schaetzArt", () => {
       const u = [15, 17, 12, 20], m = [13, 15, 15, 14, 18], z = [14, 9, 17, 11, 9];
