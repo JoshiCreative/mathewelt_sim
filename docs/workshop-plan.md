@@ -65,7 +65,11 @@ Ab dem Probelauf Ende Januar kommen keine neuen Funktionen mehr dazu.
 | `gui-designer` | sonnet | bleibt |
 | `didaktik-pruefer` | opus (bisher sonnet) | prüft zusätzlich, ob das Protokoll erfasst, was der Test misst |
 | `qa-pruefer` | haiku | prüft zusätzlich: kein Name und kein Freitext im Protokoll, Export und Löschen funktionieren |
-| `designer`, `tester` | – | stilllegen (Doppelungen vom 11.10.2026); Löschen nur mit Joshs Freigabe |
+| `tester` | sonnet | bleibt (Modell am 15.11.2026 eingetragen) |
+| `designer` | – | am 15.11.2026 in `gui-designer` zusammengelegt und entfernt |
+| `browser-tester` | sonnet | neu 15.11.2026: spielt die Oberfläche im Browser durch, nur lesen |
+| `kontrast-pruefer` | haiku | neu 15.11.2026: rechnet Kontraste nach `docs/gestaltung.md` |
+| `spoiler-pruefer` | opus | neu 15.11.2026: prüft die Spoiler- und Tipp-Regel |
 
 - Neuer Befehl `/durchspielen`: jede Station mit falscher Antwort, richtiger Antwort und Randfällen in 1024×768 und 768×1024 spielen.
 - `/team` nur für neue Bausteine, kleine Korrekturen direkt in der Hauptsitzung.
