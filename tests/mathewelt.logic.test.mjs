@@ -171,6 +171,67 @@ if (L) {
       });
     });
 
+    // Fairness-Prüfer: Wer gewinnt nach welcher Regel? (Marla: höchster Wert, Monika: Summe)
+    describe("siegerNachRegel", () => {
+      const u = [15, 17, 12, 20];        // Summe 64, 4 Kinder
+      const m = [13, 15, 15, 14, 18];    // Summe 75, 5 Kinder
+      it("höchster Wert: Unicorns (20 gegen 18) -> 0", () => {
+        assert.equal(L.siegerNachRegel("hoechster", u, m), 0);
+      });
+      it("Summe: Mathe-Asse (75 gegen 64) -> 1", () => {
+        assert.equal(L.siegerNachRegel("summe", u, m), 1);
+      });
+      it("niedrigster Wert: Mathe-Asse (13 gegen 12) -> 1", () => {
+        assert.equal(L.siegerNachRegel("niedrigster", u, m), 1);
+      });
+      it("Ausgleich: Unicorns (16 gegen 15) -> 0", () => {
+        assert.equal(L.siegerNachRegel("ausgleich", u, m), 0);
+      });
+      it("ein Kind mit 15 ml mehr bei den Unicorns kippt die Summe auf die Unicorns", () => {
+        assert.equal(L.siegerNachRegel("summe", u.concat([15]), m), 0);
+      });
+      it("dasselbe Kind lässt den Ausgleich unverändert (Unicorns 15,8 gegen 15 gewinnen weiter)", () => {
+        assert.equal(L.siegerNachRegel("ausgleich", u.concat([15]), m), 0);
+      });
+      it("ein Kind mit 0 ml bei den Mathe-Asse kippt den Ausgleich auf die Unicorns nicht (75/6 = 12,5 < 16)", () => {
+        assert.equal(L.siegerNachRegel("ausgleich", u, m.concat([0])), 0);
+      });
+      it("Gleichstand gibt 2 (Aufgabe 2: Ausgleich 3 gegen 3)", () => {
+        assert.equal(L.siegerNachRegel("ausgleich", [4, 4, 3, 1], [3, 2, 4, 1, 5]), 2);
+        assert.equal(L.siegerNachRegel("hoechster", [5, 1], [5, 2]), 2);
+      });
+      it("ausgleich stimmt mit siegerTeam überein", () => {
+        assert.equal(L.siegerNachRegel("ausgleich", u, m), L.siegerTeam(u, m));
+      });
+      it("leeres Team gibt null", () => {
+        for (const regel of ["hoechster", "niedrigster", "summe", "ausgleich"]) {
+          assert.equal(L.siegerNachRegel(regel, [], m), null, regel);
+          assert.equal(L.siegerNachRegel(regel, u, []), null, regel);
+        }
+      });
+      it("unbekannte Regel gibt null, kein Absturz", () => {
+        assert.equal(L.siegerNachRegel("quatsch", u, m), null);
+        assert.equal(L.siegerNachRegel(undefined, u, m), null);
+      });
+      it("Eingabe wird nicht verändert", () => {
+        const a = [15, 17, 12, 20];
+        L.siegerNachRegel("niedrigster", a, m);
+        assert.deepEqual(a, [15, 17, 12, 20]);
+      });
+      it("die drei Regeln nennen für Wettbewerb 1 nicht alle denselben Sieger (deshalb ist der Streit echt)", () => {
+        const sieger = new Set(["hoechster", "summe", "niedrigster"].map((r) => L.siegerNachRegel(r, u, m)));
+        assert.ok(sieger.size > 1);
+      });
+      it("wertNachRegel: die Zahlen, die der Prüfer anzeigt", () => {
+        assert.equal(L.wertNachRegel("hoechster", u), 20);
+        assert.equal(L.wertNachRegel("summe", m), 75);
+        assert.equal(L.wertNachRegel("niedrigster", u), 12);
+        assert.equal(L.wertNachRegel("ausgleich", u), 16);
+        assert.equal(L.wertNachRegel("hoechster", []), null);
+        assert.equal(L.wertNachRegel("quatsch", u), null);
+      });
+    });
+
     // Teamdaten aus dem Heft (Wettbewerb 1, Wasser). ZORRO hat hier ausgedachte Wasserwerte.
     describe("TEAMS", () => {
       it("kennt u, m und z", () => {

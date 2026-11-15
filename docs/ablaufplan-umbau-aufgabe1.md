@@ -71,6 +71,23 @@ Anzeige oben: eine **Etappenleiste mit Symbolen** statt „Teil 1, 2, 3". Wettbe
   - Offene und fertige Etappen zeigen nur das Symbol. Wer 🔤 oder 🧪 sieht, errät den Inhalt nicht. Alternative: Namen klein unter dem Symbol (am iPad prüfen).
 - **Kontrast (Fund `kontrast-pruefer`):** Texte bestehen alle (mindestens 4,76 zu 1). Die hellen Chip-Ränder der offenen und fertigen Etappen haben nur etwa 1,4 bis 1,5 zu 1. `docs/gestaltung.md` verlangt dafür nichts, die Chips sind nicht antippbar. Beim iPad-Test ansehen.
 
+## Stand Schritt 4 (15.11.2026)
+- Erledigt: Entwurf `vorlage/entwurf-streit.html` (von Josh freigegeben), `wertNachRegel` und `siegerNachRegel` mit Tests (153 grün), sechs neue Stationen am Anfang des Lernpfads: „Das Schulfest“ (Etappe Schulfest), „Zwei Meinungen“, „Stimmt Monikas Satz?“ (früher „Die Becher ansehen“), „Fairness-Prüfer“, „Marlas Vorschlag“, „Monikas Vorschlag“ (Etappe Marla und Monika). Die Leiste zeigt jetzt vier Etappen.
+- **Abweichungen vom Entwurf, begründet:**
+  - Die Frage heißt „Wessen Vorschlag ist wohl fair?“ statt „Wer hat wohl recht?“, denn beide Sätze stimmen sachlich (höchster Einzelwert 20, höhere Summe 75).
+  - Der Prüfer-Auftrag wechselt: erst „Probiere alle drei Regeln“, dann „Gib den Unicorns ein Kind dazu“ (immer genau ein Auftrag).
+  - Regeltexte kürzer („Nur der höchste Wert zählt.“), damit sie die Begründung nicht vorwegnehmen. Der Kind-Hinweis ist eine offene Frage.
+  - Marlas und Monikas Begründung haben gestufte Tipps. Optionen ohne Zahlen, richtige Antwort wechselt die Stelle.
+  - Auf den Etappen Schulfest und Marla und Monika ist das Abzeichen „Ausgleichswert ?“ an den Bechern ausgeblendet (das Wort kommt erst bei „Neues Wort“).
+  - Der Prüfer rechnet mit den festen Heft-Werten, die Stationen „Das Schulfest“ und „Stimmt Monikas Satz?“ setzen die Becher beim Zurückgehen wieder auf die Heft-Werte.
+- **Offen für spätere Schritte:**
+  - Die Vermutungen („vermutung“, „recht“) werden noch nicht wieder aufgegriffen („Du hattest gedacht …“). Das kommt in Schritt 6 (Etappe Wer gewinnt?).
+  - „Stimmt Monikas Satz?“ ist Ja/Nein (50 % Raten, der Tipp führt zur Lösung). Ein Folgeschritt wäre die Frage „Welches Team hat mehr?“ nach einem Fehlversuch.
+  - Brücke „Fair wäre: alle haben gleich viel“ und der Satzbaustein „Wenn alle gleich viel hätten …“ fehlen in dieser Etappe, sie kommen mit Schritt 5 und 6.
+  - Die Station „Neues Wort: Ausgleichswert“ hängt noch in der Etappe „fair“, nicht in „wort“.
+  - Beim Willkommensfenster lohnt ein Blick, ob hinter ihm das Wort „Ausgleichswert“ im Kopf-Text durchscheint (nicht geprüft).
+- **Kontrast:** Der „gewinnt“-Text nutzt jetzt `--primaer-dunkel`, der Hover-Schleier ist bei den Regel-Knöpfen aus (sonst 4,41 zu 1).
+
 ## Reihenfolge und Arbeitsweise
 - Jeder Schritt: Test zuerst (rot), dann bauen (grün), `npm test` mit Anzahl nennen, ein Thema pro Commit auf Deutsch.
 - Plan Mode bei allem über etwa 30 Zeilen Änderung (Schritte 2 bis 8). `entwickler` und `gui-designer` **nie gleichzeitig** an `index.html`.

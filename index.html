@@ -30,6 +30,9 @@
       --einh: clamp(10px, 1.8vh, 20px); /* Höhe von 1 Kästchen (1 ml) */
       --nameh: 48px;              /* Platz für Namen unter den Säulen */
       --weiss: #FFFFFF;
+      /* Etappe "Marla und Monika" (Entwurf vorlage/entwurf-streit.html): helle Teamflächen, dunkler Text darauf */
+      --u-hell: #EFE9FB;
+      --m-hell: #FDF1D6;
       /* Hilfsfarben (Schatten, Schleier) */
       --schatten: rgba(15, 23, 42, 0.05);
       --schatten-mittel: rgba(0, 0, 0, 0.15);
@@ -519,6 +522,9 @@
     body.lernpfad .student-input-section,
     body.lernpfad .results,
     body.lp-pause .teams-grid { display: none; }
+    /* Das Wort "Ausgleichswert" kommt erst später (Etappe "Neues Wort"): davor kein Abzeichen mit dem Wort zeigen */
+    body.lernpfad[data-lp-etappe="schulfest"] .ausgleich-badge,
+    body.lernpfad[data-lp-etappe="streit"] .ausgleich-badge { display: none; }
     /* Waage-Stationen: Bühne nur dort zeigen, Teams dort ausblenden (Feinschliff: gui-designer) */
     body:not(.lp-zeige-waage) #waage-buehne { display: none; }
     body.lernpfad.lp-zeige-waage .teams-grid,
@@ -778,6 +784,46 @@
       border: 2px solid var(--tipp-rand);
     }
 
+    /* Vermutung: keine Wertung, neutrale Rückmeldung */
+    .lp-rueckmeldung.vermutung { background: var(--rueck-hell); border-color: var(--karte-rand); color: var(--text); }
+
+    /* Etappe "Marla und Monika": Sprechblasen und Fairness-Prüfer.
+       Teams nie nur über Farbe: Name, Symbol und Rahmenform (durchgezogen = Unicorns, gestrichelt = Mathe-Asse). */
+    .lp-streit { display: grid; gap: 12px; margin: 8px 0; }
+    .lp-sprecher { display: grid; grid-template-columns: 56px 1fr; gap: 10px; align-items: start; }
+    .lp-sprecher.rechts { grid-template-columns: 1fr 56px; }
+    .lp-sprecher.rechts .lp-figur { order: 2; }
+    .lp-figur { width: 56px; height: 56px; border-radius: 50%; border: 3px solid var(--kontur); display: grid; place-items: center; font-size: 1.6rem; }
+    .lp-figur.u { background: var(--u-hell); }
+    .lp-figur.m { background: var(--m-hell); border-style: dashed; }
+    .lp-sprecher-name { font-weight: 800; margin: 0 0 4px; }
+    .lp-sprecher.rechts .lp-sprecher-name { text-align: right; }
+    .lp-blase { position: relative; border: 3px solid var(--kontur); border-radius: 16px; padding: 8px 12px; font-size: 1.05rem; font-weight: 600; background: var(--card); }
+    .lp-blase::before { content: ""; position: absolute; top: 14px; left: -14px; width: 0; height: 0; border: 10px solid transparent; border-right: 12px solid var(--kontur); }
+    .lp-sprecher.rechts .lp-blase::before { left: auto; right: -14px; border-right: 10px solid transparent; border-left: 12px solid var(--kontur); }
+    .lp-blase.u { background: var(--u-hell); }
+    .lp-blase.m { background: var(--m-hell); }
+
+    .lp-regeln { display: inline-flex; flex-wrap: wrap; margin: 6px 0; }
+    .lp-regeln button { min-height: 46px; min-width: 48px; padding: 4px 12px; border: 3px solid var(--kontur); border-radius: 0; margin-left: -3px; background: var(--card); color: var(--text); font: inherit; font-weight: 700; cursor: pointer; touch-action: manipulation; }
+    .lp-regeln button:first-child { border-radius: 16px 0 0 16px; margin-left: 0; }
+    .lp-regeln button:last-child { border-radius: 0 16px 16px 0; }
+    .lp-regeln button[aria-pressed="true"] { background: var(--primaer); color: var(--weiss); }
+    .lp-regeln button[aria-pressed="true"]::before { content: "\2713\00a0"; }
+    .lp-regeltext { margin: 0 0 4px; font-size: 0.9rem; line-height: 1.25; color: var(--text-leise); }
+    .lp-pruefer { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 4px 0 6px; }
+    .lp-ergebnis { border: 3px solid var(--kontur); border-radius: 16px; padding: 3px 10px; text-align: center; line-height: 1.2; }
+    .lp-ergebnis.u { background: var(--u-hell); border-left: 10px solid var(--u); }
+    .lp-ergebnis.m { background: var(--m-hell); border-left: 10px dashed var(--m); }
+    .lp-ergebnis .zahl { font-size: 1.6rem; font-weight: 800; line-height: 1.1; }
+    .lp-ergebnis .sieger { display: block; min-height: 1.3em; font-weight: 800; color: var(--primaer-dunkel); }
+    .lp-ergebnis.gewinnt { box-shadow: 0 0 0 4px var(--primaer); }
+    .lp-kind-knopf { min-height: 46px; padding: 4px 14px; border: 3px solid var(--kontur); border-radius: 14px; background: var(--holz); color: var(--text); font: inherit; font-weight: 800; cursor: pointer; touch-action: manipulation; }
+    .lp-regeln button:focus-visible, .lp-kind-knopf:focus-visible { outline: 4px solid var(--wasser-rand); outline-offset: 2px; }
+    /* Der allgemeine Hover-Schleier (opacity) würde die weiße Schrift auf dem gewählten Knopf unter 4,5:1 drücken */
+    .lp-regeln button:hover, .lp-kind-knopf:hover { opacity: 1; }
+    .lp-pruefer-hinweis { margin: 6px 0 0; padding: 4px 10px; border-radius: 12px; background: var(--warn-hell); border: 2px solid var(--karte-rand); font-weight: 600; font-size: 0.95rem; line-height: 1.25; }
+
     .lp-fuss {
       position: fixed;
       left: 0;
@@ -992,7 +1038,7 @@
         <div class="cup-container" id="container-u"></div>
         <div style="margin-top: 20px;">
           <span class="badge badge-u" id="sum-u">Summe: 0 ml</span>
-          <span class="badge badge-u">
+          <span class="badge badge-u ausgleich-badge">
             Ausgleichswert
             <span class="info-help" tabindex="0" role="button" aria-label="Was ist der Ausgleichswert?">?
               <span class="tooltiptext">Der Ausgleichswert gibt an, wie viel Milliliter Wasser in jedem Becher wären, wenn man das gesamte Wasser des Teams völlig gleichmäßig auf alle Kinder aufteilen würde.</span>
@@ -1013,7 +1059,7 @@
         <div class="cup-container" id="container-m"></div>
         <div style="margin-top: 20px;">
           <span class="badge badge-m" id="sum-m">Summe: 0 ml</span>
-          <span class="badge badge-m">
+          <span class="badge badge-m ausgleich-badge">
             Ausgleichswert
             <span class="info-help" tabindex="0" role="button" aria-label="Was ist der Ausgleichswert?">?
               <span class="tooltiptext">Der Ausgleichswert gibt an, wie viel Milliliter Wasser in jedem Becher wären, wenn man das gesamte Wasser des Teams völlig gleichmäßig auf alle Kinder aufteilen würde.</span>
@@ -1212,6 +1258,26 @@
       return istAusgeglichen([x, y]) ? 2 : x > y ? 0 : 1;
     }
 
+    // Fairness-Prüfer: Die Zahl, die eine Vergleichsregel für ein Team liefert (null bei leerem Team oder
+    // unbekannter Regel). Regeln: "hoechster" (Marla), "summe" (Monika), "niedrigster", "ausgleich".
+    function wertNachRegel(regel, werte) {
+      if (!werte.length) return null;
+      switch (regel) {
+        case "hoechster": return Math.max(...werte);
+        case "niedrigster": return Math.min(...werte);
+        case "summe": return summe(werte);
+        case "ausgleich": return ausgleichswert(werte);
+        default: return null;
+      }
+    }
+
+    // Sieger nach einer Regel: 0 = Team A, 1 = Team B, 2 = gleich, null = leeres Team oder unbekannte Regel.
+    function siegerNachRegel(regel, a, b) {
+      const x = wertNachRegel(regel, a), y = wertNachRegel(regel, b);
+      if (x === null || y === null) return null;
+      return istAusgeglichen([x, y]) ? 2 : x > y ? 0 : 1;
+    }
+
     // True, wenn die Summe einen anderen Sieger nennt als der Ausgleichswert
     // (Fehlvorstellung "Summe statt Durchschnitt": das Team mit mehr Kindern hat oft mehr zusammen).
     function summeTaeuscht(a, b) {
@@ -1278,7 +1344,8 @@
     const LOGIK = { MAX_ML, summe, ausgleichswert, istAusgeglichen, istGanzzahligTeilbar,
                     nimmWasser, gibWasser, runde, kindDazuAnfaenger, kindWegAnfaenger, summeSichtbar,
                     waageNeigung, umgiessen, stapleUm, alleGleich, siegerTeam, summeTaeuscht,
-                    TEAMS, haeufigsterWert, mitteMinMax, ETAPPEN, etappenStatus, sichtbareEtappen };
+                    TEAMS, haeufigsterWert, mitteMinMax, ETAPPEN, etappenStatus, sichtbareEtappen,
+                    wertNachRegel, siegerNachRegel };
     /* LOGIC-END */
 
     // Start-Presets angepasst, damit die Summen glatt durch die Kinder-Anzahl teilbar sind!
@@ -1811,12 +1878,191 @@
     let lpGestapelt = false;                // erst nach dem ersten Umstapeln gibt es "Vergleichen"
     let lpSaeulenMeldung = "";              // Text unter der Werkstatt
 
-    function lpRichtigesTeam() {
-      const su = summe(data.u.values), sm = summe(data.m.values);
-      return su > sm ? 0 : sm > su ? 1 : 2;
+    // Monikas Satz "Bei uns ist die Summe höher" (Mathe-Asse = Team B) stimmt für die Heft-Werte.
+    // Rechnet mit den festen Heft-Werten, damit es auch nach dem Ausgleichen (Zurück-Taste) stimmt.
+    function lpMonikaStimmt() {
+      return siegerNachRegel("summe", TEAMS.u.start, TEAMS.m.start) === 1;
+    }
+
+    // Etappe "Marla und Monika": Sprechblasen und Fairness-Prüfer (Entwurf vorlage/entwurf-streit.html)
+    let lpPruefer = { regel: "hoechster", probiert: ["hoechster"], kind: false, kindBenutzt: false };
+    const LP_PRUEFER_REGELN = [
+      { id: "hoechster", name: "Höchster Wert", text: "Nur der höchste Wert zählt." },
+      { id: "summe", name: "Summe", text: "Alles wird zusammengezählt." },
+      { id: "niedrigster", name: "Niedrigster Wert", text: "Nur der niedrigste Wert zählt." }
+    ];
+    const LP_PRUEFER_KIND_ML = 15; // das zusätzliche Kind bei den Unicorns
+
+    function lpPrueferFertig() {
+      return lpPruefer.probiert.length >= LP_PRUEFER_REGELN.length && lpPruefer.kindBenutzt;
+    }
+    function lpPrueferSperre() {
+      if (lpPrueferFertig()) return null;
+      return lpPruefer.probiert.length < LP_PRUEFER_REGELN.length ? "Probiere alle drei Regeln." : "Gib den Unicorns ein Kind dazu.";
+    }
+    // Nach dem Neuzeichnen den Fokus zurückgeben (sonst verliert die Tastatur-Bedienung ihn)
+    function lpPrueferFokus(selektor) {
+      const el = document.querySelector(selektor);
+      if (el) el.focus();
+    }
+    function lpPrueferRegel(id) {
+      lpPruefer.regel = id;
+      if (!lpPruefer.probiert.includes(id)) lpPruefer.probiert.push(id);
+      lpZeigen();
+      lpPrueferFokus(`.lp-regeln button[data-r="${id}"]`);
+    }
+    function lpPrueferKind() {
+      lpPruefer.kind = !lpPruefer.kind;
+      if (lpPruefer.kind) lpPruefer.kindBenutzt = true;
+      lpZeigen();
+      lpPrueferFokus(".lp-kind-knopf");
+    }
+
+    // Die zwei Sprechblasen aus dem Heft, gekürzt. Namen aus TEAMS (Marla: Unicorns, Monika: Mathe-Asse).
+    function lpStreitHtml() {
+      const marla = TEAMS.u.namen[0], monika = TEAMS.m.namen[2];
+      return `<div class="lp-streit">
+        <div class="lp-sprecher">
+          <div class="lp-figur u" aria-hidden="true">${TEAMS.u.symbol}</div>
+          <div><div class="lp-sprecher-name">${marla} (${TEAMS.u.name})</div>
+            <div class="lp-blase u">Wir haben gewonnen. Bei uns ist der höchste Wert.</div></div>
+        </div>
+        <div class="lp-sprecher rechts">
+          <div><div class="lp-sprecher-name">${monika} (${TEAMS.m.name})</div>
+            <div class="lp-blase m">Nein, wir! Bei uns ist die Summe höher.</div></div>
+          <div class="lp-figur m" aria-hidden="true">${TEAMS.m.symbol}</div>
+        </div>
+      </div>`;
+    }
+
+    // Fairness-Prüfer: Regel wählen, Ergebnis beider Teams sehen, ein Kind zu den Unicorns geben.
+    // Rechnet mit den festen Heft-Werten (TEAMS), nicht mit den Bechern (die könnten schon ausgeglichen sein).
+    function lpPrueferHtml() {
+      const p = lpPruefer;
+      const u = p.kind ? TEAMS.u.start.concat([LP_PRUEFER_KIND_ML]) : TEAMS.u.start;
+      const m = TEAMS.m.start;
+      const sieger = siegerNachRegel(p.regel, u, m);
+      const regel = LP_PRUEFER_REGELN.find((r) => r.id === p.regel);
+      const knoepfe = LP_PRUEFER_REGELN.map((r) =>
+        `<button type="button" data-r="${r.id}" aria-pressed="${r.id === p.regel}" onclick="lpPrueferRegel('${r.id}')">${r.name}</button>`).join("");
+      const karte = (klasse, team, werte, gewinnt) =>
+        `<div class="lp-ergebnis ${klasse}${gewinnt ? " gewinnt" : ""}">
+          <strong><span aria-hidden="true">${team.symbol}</span> ${team.name}</strong>
+          <div class="zahl">${wertNachRegel(p.regel, werte)} ml</div>
+          <span class="sieger">${gewinnt ? "🏆 gewinnt" : sieger === 2 ? "gleich" : ""}</span>
+          <small>${werte.length} Kinder</small></div>`;
+      let hinweis = "";
+      if (p.probiert.length >= 2) {
+        hinweis = p.kind && p.regel === "summe" && sieger === 0
+          ? "Die Unicorns haben jetzt ein Kind mehr. Hat sich der Sieger geändert? Ist das fair?"
+          : "Je nach Regel gewinnt ein anderes Team. Welche Regel ist fair?";
+      }
+      return `<div class="lp-regeln" role="group" aria-label="Regel wählen">${knoepfe}</div>
+        <p class="lp-regeltext">${regel.text}</p>
+        <div class="lp-pruefer" aria-live="polite">${karte("u", TEAMS.u, u, sieger === 0)}${karte("m", TEAMS.m, m, sieger === 1)}</div>
+        <button type="button" class="lp-kind-knopf" aria-pressed="${p.kind}" onclick="lpPrueferKind()">${p.kind ? "➖ Kind wieder wegnehmen" : `➕ Kind mit ${LP_PRUEFER_KIND_ML} ml zu den Unicorns`}</button>
+        ${hinweis ? `<p class="lp-pruefer-hinweis" aria-live="polite">${hinweis}</p>` : ""}`;
     }
 
     const LP_STATIONEN = [
+      {
+        // Etappe "Schulfest": Ausgangssituation (Heft Wettbewerb 1) und erste Vermutung.
+        // Vermutung: Jede Antwort darf weiter. Die Summen bleiben versteckt (Spoiler-Regel).
+        etappe: "schulfest",
+        zeige: "teams",
+        startwerte: true,
+        titel: "Das Schulfest",
+        summe: "nein",
+        auftrag: () => "Auf dem Schulfest tragen alle Wasser durch einen Parcours. Je mehr im Becher bleibt, desto besser. <strong>Wer hat wohl gewonnen?</strong>",
+        inhalt: () => lpVermutung("vermutung", ["🦄 Unicorns", "⭐ Mathe-Asse", "Ich bin nicht sicher"], [
+          "Du denkst, die Unicorns haben gewonnen. Mal sehen, ob das stimmt.",
+          "Du denkst, die Mathe-Asse haben gewonnen. Mal sehen, ob das stimmt.",
+          "Das ist ehrlich. Wir finden es gleich heraus."]),
+        sperre: () => lpAntworten.vermutung === undefined ? "Wähle zuerst eine Antwort." : null
+      },
+      {
+        // Etappe "Marla und Monika": die zwei Meinungen aus dem Heft (gekürzt). Wieder eine Vermutung.
+        etappe: "streit",
+        zeige: "keins",
+        titel: "Zwei Meinungen",
+        summe: "nein",
+        // Beide Sätze stimmen sachlich. Gefragt wird deshalb nach dem fairen Vorschlag, nicht nach "recht".
+        auftrag: () => "Marla und Monika streiten, wer gewonnen hat. <strong>Wessen Vorschlag ist wohl fair?</strong>",
+        inhalt: () => lpStreitHtml() + lpVermutung("recht", ["Marla", "Monika", "Beide", "Keine"], [
+          "Du denkst, Marlas Vorschlag ist fair. Prüfen wir beide Sätze, auch den von Monika.",
+          "Du denkst, Monikas Vorschlag ist fair. Prüfen wir beide Sätze, auch den von Marla.",
+          "Du denkst, beide Vorschläge sind fair. Prüfen wir, ob das stimmt.",
+          "Du denkst, kein Vorschlag ist fair. Prüfen wir beide Sätze."]),
+        sperre: () => lpAntworten.recht === undefined ? "Wähle zuerst eine Antwort." : null
+      },
+      {
+        // Monikas Satz prüfen (früher "Die Becher ansehen"). Der Satz stimmt wirklich; die Summe zeigt erst Tipp 2.
+        etappe: "streit",
+        zeige: "teams",
+        startwerte: true,
+        titel: "Stimmt Monikas Satz?",
+        auftrag: () => "Monika sagt: <strong>„Bei uns ist die Summe höher.“</strong> Stimmt das?",
+        inhalt: () => lpFrage("monika", ["Ja, das stimmt", "Nein, das stimmt nicht"], lpMonikaStimmt() ? 0 : 1,
+          `Ja. Die Mathe-Asse haben zusammen ${summe(TEAMS.m.start)} ml, die Unicorns ${summe(TEAMS.u.start)} ml. Aber ist das fair? Das prüfen wir gleich.`,
+          "Rechne das Wasser jedes Teams zusammen. Der Tipp-Knopf hilft dir."),
+        summe: "tipp",
+        tipps: ["Zähle das Wasser aller Becher eines Teams zusammen.", "Unter den Bechern steht jetzt die Summe jedes Teams. Welche ist größer?"],
+        geloest: () => lpAntworten.monika === (lpMonikaStimmt() ? 0 : 1),
+        sperre: () => lpAntworten.monika === (lpMonikaStimmt() ? 0 : 1) ? null
+          : lpAntworten.monika === undefined ? "Wähle zuerst eine Antwort." : "Probiere es noch einmal."
+      },
+      {
+        // Fairness-Prüfer: Regel wählen, Kind dazugeben. Keine richtige Antwort, Weiter erst nach dem Ausprobieren.
+        etappe: "streit",
+        zeige: "keins",
+        titel: "Fairness-Prüfer",
+        summe: "ja",
+        // Immer genau ein Auftrag: erst die drei Regeln, dann das Kind
+        auftrag: () => lpPruefer.probiert.length < LP_PRUEFER_REGELN.length
+          ? "Tippe auf eine Regel und sieh dir an, wer gewinnt. Probiere <strong>alle drei</strong> Regeln."
+          : "Gib den Unicorns <strong>ein Kind</strong> dazu. Wer gewinnt jetzt?",
+        tipps: ["Tippe nacheinander auf „Höchster Wert“, „Summe“ und „Niedrigster Wert“.",
+                "Tippe unter den Zahlen auf „Kind mit 15 ml zu den Unicorns“."],
+        inhalt: () => lpPrueferHtml(),
+        geloest: () => lpPrueferFertig(),
+        sperre: () => lpPrueferSperre()
+      },
+      {
+        // Begründung für Marlas Vorschlag (Heft 1a). Falsche Gründe: Monikas Grund, Summe.
+        etappe: "streit",
+        zeige: "keins",
+        titel: "Marlas Vorschlag",
+        summe: "nein",
+        geloest: () => lpAntworten.grundMarla === 1,
+        tipps: ["Denk an den Fairness-Prüfer: Welche Becher hat Marlas Regel beachtet?",
+                "Bei Marlas Regel zählt nur das Kind mit dem höchsten Wert. Die anderen Kinder zählen nicht mit."],
+        auftrag: () => "Beende den Satz: <strong>Marlas Vorschlag ist nicht fair, weil …</strong>",
+        inhalt: () => lpFrage("grundMarla",
+          ["in ihrem Team mehr Kinder sind", "nur ein Kind zählt", "die Unicorns weniger Wasser haben"], 1,
+          "Genau. Es zählt nur ein Kind. Marla wäre sicher nicht einverstanden, wenn nur der niedrigste Wert zählt.",
+          { 0: "Das passt eher zu Monikas Satz. Was ist bei Marlas Satz anders? Wer zählt da mit?",
+            2: "Das stimmt, aber bei Marlas Satz zählt die Summe gar nicht. Wer zählt da mit?" }),
+        sperre: () => lpAntworten.grundMarla === 1 ? null
+          : lpAntworten.grundMarla === undefined ? "Wähle zuerst eine Antwort." : "Probiere es noch einmal."
+      },
+      {
+        // Begründung für Monikas Vorschlag (Heft 1a). Falsche Gründe: Marlas Grund, "weniger Wasser".
+        etappe: "streit",
+        zeige: "keins",
+        titel: "Monikas Vorschlag",
+        summe: "nein",
+        geloest: () => lpAntworten.grundMonika === 2,
+        tipps: ["Zähle die Kinder in beiden Teams.",
+                `Die Mathe-Asse sind ${TEAMS.m.start.length} Kinder, die Unicorns ${TEAMS.u.start.length}. Mit mehr Kindern kommt leichter eine hohe Summe zusammen.`],
+        auftrag: () => "Beende den Satz: <strong>Monikas Vorschlag ist nicht fair, weil …</strong>",
+        inhalt: () => lpFrage("grundMonika",
+          ["man die Summe nicht ausrechnen kann", "nur ein Kind zählt", "in ihrem Team mehr Kinder sind"], 2,
+          "Genau. Mit mehr Kindern ist es leichter, eine hohe Summe zu haben. Wie kann man fair vergleichen? Probieren wir es mit Wasser aus.",
+          { 0: "Die Summe lässt sich gut ausrechnen, das hast du gerade getan. Was ist bei den Teams verschieden?",
+            1: "Das passt eher zu Marlas Satz. Bei Monika zählen alle Kinder mit. Was ist trotzdem unfair?" }),
+        sperre: () => lpAntworten.grundMonika === 2 ? null
+          : lpAntworten.grundMonika === undefined ? "Wähle zuerst eine Antwort." : "Probiere es noch einmal."
+      },
       {
         etappe: "fair",
         zeige: "waage",
@@ -1864,20 +2110,6 @@
         geloest: () => lpAntworten.zusammen === 1,
         sperre: () => lpAntworten.zusammen === 1 ? null
           : lpAntworten.zusammen === undefined ? "Wähle zuerst eine Antwort." : "Probiere es noch einmal."
-      },
-      {
-        etappe: "fair",
-        zeige: "teams",
-        titel: "Die Becher ansehen",
-        auftrag: () => "Jetzt hat jedes Kind einen Becher. Welches Team hat <strong>insgesamt</strong> mehr Wasser?",
-        inhalt: () => lpFrage("mehr", ["Unicorns", "Mathe-Asse", "Beide gleich viel"], lpRichtigesTeam(),
-          `Genau. Die Mathe-Asse haben zusammen ${summe(data.m.values)} ml, die Unicorns ${summe(data.u.values)} ml.`,
-          "Rechne das Wasser jedes Teams zusammen. Der Tipp-Knopf hilft dir."),
-        summe: "tipp",
-        tipps: ["Zähle das Wasser aller Becher eines Teams zusammen.", "Unter den Bechern steht jetzt die Summe jedes Teams. Welche ist größer?"],
-        geloest: () => lpAntworten.mehr === lpRichtigesTeam(),
-        sperre: () => lpAntworten.mehr === lpRichtigesTeam() ? null
-          : lpAntworten.mehr === undefined ? "Wähle zuerst eine Antwort." : "Probiere es noch einmal."
       },
       {
         etappe: "fair",
@@ -2032,6 +2264,17 @@
           : `<p class="lp-rueckmeldung nochmal">↻ ${lpNochmalText(textNochmal, gewaehlt)}</p>`;
       }
       return `<div class="lp-optionen">${knoepfe}</div><div aria-live="polite">${rueckmeldung}</div>`;
+    }
+
+    // Vermutung: Jede Antwort ist erlaubt und bekommt eine eigene, neutrale Rückmeldung (kein "richtig" oder "falsch").
+    // So bleibt die Vermutung des Kindes erhalten und kann später wieder aufgegriffen werden.
+    function lpVermutung(schluessel, optionen, rueckmeldungen) {
+      const gewaehlt = lpAntworten[schluessel];
+      const knoepfe = optionen.map((o, i) =>
+        `<button class="lp-option" aria-pressed="${gewaehlt === i}" onclick="lpAntworte('${schluessel}', ${i})">${gewaehlt === i ? "● " : "○ "}${o}</button>`
+      ).join("");
+      const rueck = gewaehlt === undefined ? "" : `<p class="lp-rueckmeldung vermutung">${rueckmeldungen[gewaehlt]}</p>`;
+      return `<div class="lp-optionen">${knoepfe}</div><div aria-live="polite">${rueck}</div>`;
     }
 
     function lpAntworte(schluessel, i) {
@@ -2308,7 +2551,11 @@
 
     function lpZeigen() {
       const st = LP_STATIONEN[lpSchritt];
+      // Stationen mit "startwerte" zeigen die Heft-Werte, auch wenn die Becher schon ausgeglichen wurden (Zurück-Taste)
+      if (st.startwerte && (JSON.stringify(data.u.values) !== JSON.stringify(TEAMS.u.start)
+          || JSON.stringify(data.m.values) !== JSON.stringify(TEAMS.m.start))) loadPreset(1);
       document.body.classList.toggle("lp-pause", !!st.pause);
+      document.body.setAttribute("data-lp-etappe", st.etappe); // für Regeln, die nur in bestimmten Etappen gelten
       // Was zeigt die Station: Waage, Teams oder nichts
       for (const z of ["waage", "teams", "saeulen", "keins"]) document.body.classList.toggle("lp-zeige-" + z, st.zeige === z);
       // Summen-Badges verstecken, wenn die Station es verlangt (Spoiler-Regel)
@@ -2383,6 +2630,7 @@
         pipetteSourceTeam = null;
         lpSchritt = 0;
         lpAntworten = {};
+        lpPruefer = { regel: "hoechster", probiert: ["hoechster"], kind: false, kindBenutzt: false };
         lpWaage = [14, 6];
         lpSaeulenReset();
         lpTipps = {};

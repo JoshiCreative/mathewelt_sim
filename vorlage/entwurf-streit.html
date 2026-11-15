@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Entwurf – Schulfest und Marla gegen Monika</title>
+<style>
+  /* ENTWURF zur Freigabe (Ablaufplan Schritt 4). Nichts davon ist in index.html.
+     Vier Bildschirme untereinander; die Regelwahl im dritten Bildschirm ist zum Ausprobieren. */
+  :root {
+    --himmel-oben: #D9F0FF;
+    --himmel-unten: #FFF3D6;
+    --wiese: #7CC36B;
+    --text: #1F2937;
+    --karte: #FFFFFF;
+    --u: #6D28D9;
+    --m: #F5B02E;
+    --wasser: #3B9DF0;
+    --wasser-rand: #1D6FB8;
+    --primaer: #1F7A45;
+    --primaer-hell: #E8F5EC;
+    --text-leise: #4B5563;
+    --karte-rand: #B7C9B0;
+    --kontur: #2F4A3A;
+    --rueck-hell: #F3F8F1;
+    --holz: #E0B070;
+    --weiss: #FFFFFF;
+    --warn-hell: #FFF3D6;
+    --u-hell: #EFE9FB;
+    --m-hell: #FDF1D6;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { font-family: system-ui, "Segoe UI", sans-serif; color: var(--text); font-size: 17px; line-height: 1.4;
+         background: linear-gradient(var(--himmel-oben), var(--himmel-unten) 35%, var(--wiese) 35%); min-height: 100vh; }
+  .seite { max-width: 1000px; margin: 0 auto; padding: 14px 14px 60px; display: grid; gap: 28px; }
+  .bildschirm-titel { margin: 0 0 6px; font-size: 0.95rem; font-weight: 800; color: var(--text); background: var(--karte); display: inline-block;
+                      padding: 2px 12px; border: 3px solid var(--kontur); border-radius: 999px; }
+  .karte { background: var(--karte); border: 3px solid var(--kontur); border-radius: 24px; padding: 14px 18px; box-shadow: 0 5px 0 var(--karte-rand); }
+  h2 { margin: 0 0 8px; font-size: 1.35rem; line-height: 1.2; }
+  .leiste { display: flex; gap: 8px; margin: 0 0 8px; padding: 0; list-style: none; }
+  .chip { padding: 2px 10px; border-radius: 999px; border: 2px solid var(--kontur); font-weight: 700; font-size: 0.85rem; background: var(--karte); }
+  .chip.aktiv { background: var(--primaer-hell); color: var(--primaer); border-color: var(--primaer); }
+  .auftrag { border-left: 6px solid var(--primaer); background: var(--rueck-hell); padding: 8px 12px; border-radius: 0 12px 12px 0; margin: 8px 0; font-size: 1.05rem; }
+  .auftrag small { display: block; font-weight: 800; color: var(--primaer); letter-spacing: .05em; margin-bottom: 2px; }
+
+  /* Teams als Karten: Name + Symbol + Rahmenform, nie nur Farbe */
+  .teams { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 10px 0; }
+  .team { border: 3px solid var(--kontur); border-radius: 18px; padding: 8px 10px; }
+  .team.u { background: var(--u-hell); border-left: 10px solid var(--u); }
+  .team.m { background: var(--m-hell); border-left: 10px dashed var(--m); }
+  .team h3 { margin: 0 0 6px; font-size: 1.05rem; }
+  .becherreihe { display: flex; gap: 8px; align-items: flex-end; justify-content: space-around; height: 120px; }
+  .becher { display: flex; flex-direction: column; align-items: center; font-size: 0.8rem; font-weight: 700; flex: 1; }
+  .glas { position: relative; width: 100%; max-width: 38px; height: 80px; border: 3px solid var(--kontur); border-top: none; border-radius: 0 0 8px 8px; background: var(--karte); overflow: hidden; }
+  .glas i { position: absolute; left: 0; right: 0; bottom: 0; background: var(--wasser); border-top: 3px solid var(--wasser-rand); }
+  .becher span { margin-top: 3px; text-align: center; line-height: 1.1; }
+
+  /* Antwortknöpfe */
+  .optionen { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; margin: 8px 0; }
+  .option { min-height: 52px; padding: 8px 12px; border: 3px solid var(--kontur); border-radius: 14px; background: var(--karte); color: var(--text); font: inherit; font-weight: 700; cursor: pointer; touch-action: manipulation; }
+  .option[aria-pressed="true"] { background: var(--primaer); color: var(--weiss); }
+  .option:focus-visible { outline: 4px solid var(--wasser-rand); outline-offset: 2px; }
+  .rueck { margin: 8px 0 0; padding: 8px 12px; border-radius: 12px; background: var(--rueck-hell); border: 2px solid var(--karte-rand); }
+
+  /* Sprechblasen */
+  .streit { display: grid; gap: 14px; margin: 10px 0; }
+  .sprecher { display: grid; grid-template-columns: 64px 1fr; gap: 12px; align-items: start; }
+  .sprecher.rechts { grid-template-columns: 1fr 64px; }
+  .sprecher.rechts .figur { order: 2; }
+  .figur { width: 64px; height: 64px; border-radius: 50%; border: 3px solid var(--kontur); display: grid; place-items: center; font-size: 1.9rem; }
+  .figur.u { background: var(--u-hell); border-style: solid; }
+  .figur.m { background: var(--m-hell); border-style: dashed; }
+  .figur-name { font-weight: 800; margin: 0 0 6px; }
+  .blase { position: relative; border: 3px solid var(--kontur); border-radius: 18px; padding: 10px 14px; font-size: 1.1rem; font-weight: 600; background: var(--karte); }
+  .blase::before { content: ""; position: absolute; top: 18px; left: -14px; width: 0; height: 0; border: 10px solid transparent; border-right: 12px solid var(--kontur); }
+  .sprecher.rechts .blase::before { left: auto; right: -14px; border-right: 10px solid transparent; border-left: 12px solid var(--kontur); }
+  .blase.u { background: var(--u-hell); }
+  .blase.m { background: var(--m-hell); }
+
+  /* Fairness-Prüfer */
+  .regeln { display: inline-flex; margin: 6px 0; }
+  .regeln button { min-height: 52px; min-width: 52px; padding: 8px 14px; border: 3px solid var(--kontur); border-radius: 0; margin-left: -3px; background: var(--karte); color: var(--text); font: inherit; font-weight: 700; cursor: pointer; touch-action: manipulation; }
+  .regeln button:first-child { border-radius: 16px 0 0 16px; margin-left: 0; }
+  .regeln button:last-child { border-radius: 0 16px 16px 0; }
+  .regeln button[aria-pressed="true"] { background: var(--primaer); color: var(--weiss); }
+  .regeln button[aria-pressed="true"]::before { content: "\2713\00a0"; }
+  .regeln button:focus-visible { outline: 4px solid var(--wasser-rand); outline-offset: 2px; }
+  .pruefer { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 8px 0; }
+  .ergebnis { border: 3px solid var(--kontur); border-radius: 18px; padding: 8px 12px; text-align: center; }
+  .ergebnis.u { background: var(--u-hell); border-left: 10px solid var(--u); }
+  .ergebnis.m { background: var(--m-hell); border-left: 10px dashed var(--m); }
+  .ergebnis .zahl { font-size: 2rem; font-weight: 800; line-height: 1.1; }
+  .ergebnis .sieger { display: block; min-height: 1.6em; font-weight: 800; color: var(--primaer); }
+  .ergebnis.gewinnt { border-width: 3px; box-shadow: 0 0 0 4px var(--primaer); }
+  .kind-knopf { min-height: 52px; padding: 8px 14px; border: 3px solid var(--kontur); border-radius: 14px; background: var(--holz); color: var(--text); font: inherit; font-weight: 800; cursor: pointer; touch-action: manipulation; }
+  .kind-knopf:focus-visible { outline: 4px solid var(--wasser-rand); outline-offset: 2px; }
+  .hinweis { margin: 8px 0 0; padding: 8px 12px; border-radius: 12px; background: var(--warn-hell); border: 2px solid var(--karte-rand); font-weight: 600; }
+
+  .fuss { display: flex; justify-content: space-between; gap: 10px; margin-top: 10px; }
+  .fuss button { min-height: 52px; min-width: 120px; border: 3px solid var(--kontur); border-radius: 14px; font: inherit; font-weight: 800; background: var(--karte); color: var(--text); }
+  .fuss .weiter { background: var(--primaer); color: var(--weiss); }
+  .notiz { margin: 8px 0 0; font-size: 0.9rem; color: var(--text-leise); }
+  .szene-karte { background: var(--karte); border: 3px dashed var(--kontur); border-radius: 18px; padding: 8px 12px; font-size: 0.95rem; color: var(--text-leise); }
+  @media (max-width: 640px) { .teams, .pruefer { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main class="seite">
+
+  <p class="szene-karte"><strong>Entwurf zur Freigabe.</strong> Vier Bildschirme des Lernpfads: Schulfest, Zwei Meinungen, Fairness-Prüfer, Begründung.
+  Der dritte Bildschirm ist zum Ausprobieren (Regel wählen, Kind dazugeben). Alle Zahlen stammen aus dem Heft (Wettbewerb 1). In der echten Version steht die Etappenleiste oben, ein Vorlesen-Knopf kommt später.</p>
+
+  <!-- Bildschirm 1: Das Schulfest -->
+  <section aria-labelledby="b1">
+    <p class="bildschirm-titel">Bildschirm 1 von 4 · Etappe „Schulfest“</p>
+    <div class="karte">
+      <ol class="leiste" aria-label="Etappen"><li class="chip aktiv">🎪 Schulfest</li></ol>
+      <h2 id="b1">Das Schulfest</h2>
+      <div class="auftrag"><small>DEIN AUFTRAG</small>
+        Auf dem Schulfest tritt die 6a in Teams an. Im Wettbewerb tragen alle Wasser durch einen Parcours. Je mehr im Becher bleibt, desto besser. <strong>Wer hat wohl gewonnen?</strong> Rate.</div>
+      <div class="teams" id="b1-teams"></div>
+      <div class="optionen" role="group" aria-label="Deine Vermutung">
+        <button class="option" aria-pressed="false" data-v="0">🦄 Unicorns</button>
+        <button class="option" aria-pressed="false" data-v="1">⭐ Mathe-Asse</button>
+        <button class="option" aria-pressed="false" data-v="2">Ich bin nicht sicher</button>
+      </div>
+      <p class="rueck" id="b1-rueck" aria-live="polite" hidden></p>
+      <div class="fuss"><button disabled>← Zurück</button><button class="weiter">Weiter →</button></div>
+      <p class="notiz">Summen und Ausgleichswerte sind hier nicht zu sehen. Jede Vermutung darf weiter. Sie wird gemerkt und später aufgegriffen („Du hattest … vermutet“).</p>
+    </div>
+  </section>
+
+  <!-- Bildschirm 2: Zwei Meinungen -->
+  <section aria-labelledby="b2">
+    <p class="bildschirm-titel">Bildschirm 2 von 4 · Etappe „Marla und Monika“</p>
+    <div class="karte">
+      <ol class="leiste" aria-label="Etappen"><li class="chip">✓ 🎪</li><li class="chip aktiv">💬 Marla und Monika</li></ol>
+      <h2 id="b2">Zwei Meinungen</h2>
+      <div class="streit">
+        <div class="sprecher">
+          <div class="figur u" aria-hidden="true">🦄</div>
+          <div><div class="figur-name">Marla (Unicorns)</div>
+            <div class="blase u">Wir haben gewonnen. Bei uns ist der höchste Wert.</div></div>
+        </div>
+        <div class="sprecher rechts">
+          <div><div class="figur-name" style="text-align:right">Monika (Mathe-Asse)</div>
+            <div class="blase m">Nein, wir! Bei uns ist die Summe höher.</div></div>
+          <div class="figur m" aria-hidden="true">⭐</div>
+        </div>
+      </div>
+      <div class="auftrag"><small>DEIN AUFTRAG</small>Marla und Monika streiten. <strong>Wer hat wohl recht?</strong></div>
+      <div class="optionen" role="group" aria-label="Wer hat recht">
+        <button class="option" aria-pressed="false" data-w="0">Marla</button>
+        <button class="option" aria-pressed="false" data-w="1">Monika</button>
+        <button class="option" aria-pressed="false" data-w="2">Beide</button>
+        <button class="option" aria-pressed="false" data-w="3">Keine</button>
+      </div>
+      <p class="rueck" id="b2-rueck" aria-live="polite" hidden></p>
+      <p class="notiz">Wieder eine Vermutung: Jede Antwort darf weiter. Rückmeldung nimmt die Vermutung auf und führt zum Prüfen („Prüfen wir beide Sätze“). Die Sprechblasen sind aus dem Heft gekürzt.</p>
+    </div>
+  </section>
+
+  <!-- Bildschirm 3: Fairness-Prüfer -->
+  <section aria-labelledby="b3">
+    <p class="bildschirm-titel">Bildschirm 3 von 4 · Etappe „Marla und Monika“ · zum Ausprobieren</p>
+    <div class="karte">
+      <ol class="leiste" aria-label="Etappen"><li class="chip">✓ 🎪</li><li class="chip aktiv">💬 Marla und Monika</li></ol>
+      <h2 id="b3">Fairness-Prüfer</h2>
+      <div class="auftrag"><small>DEIN AUFTRAG</small>Wähle eine Regel. Sieh dir an, wer gewinnt. Probiere <strong>alle drei</strong> Regeln. Gib dann den Unicorns ein Kind dazu.</div>
+      <div class="regeln" role="group" aria-label="Regel wählen">
+        <button aria-pressed="true" data-r="hoechster">Höchster Wert</button>
+        <button aria-pressed="false" data-r="summe">Summe</button>
+        <button aria-pressed="false" data-r="niedrigster">Niedrigster Wert</button>
+      </div>
+      <p id="b3-regeltext" class="notiz" style="margin:0 0 4px"></p>
+      <div class="pruefer" aria-live="polite">
+        <div class="ergebnis u" id="b3-u"><strong>🦄 Unicorns</strong><div class="zahl"></div><span class="sieger"></span><small class="kinder"></small></div>
+        <div class="ergebnis m" id="b3-m"><strong>⭐ Mathe-Asse</strong><div class="zahl"></div><span class="sieger"></span><small class="kinder"></small></div>
+      </div>
+      <button class="kind-knopf" id="b3-kind" aria-pressed="false">➕ Kind mit 15 ml zu den Unicorns</button>
+      <p class="hinweis" id="b3-hinweis" aria-live="polite" hidden></p>
+      <div class="fuss"><button>← Zurück</button><button class="weiter" disabled>🔒 Weiter</button></div>
+      <p class="notiz">„Weiter“ ist frei, wenn alle drei Regeln probiert wurden und einmal ein Kind dazugegeben wurde. „Niedrigster Wert“ ist Marlas Gedanke umgedreht (Lösungsseite im Heft): Marla wäre damit nicht einverstanden.
+      Der Ausgleichswert steht hier noch nicht zur Wahl, er kommt später als „neues Wort“.</p>
+    </div>
+  </section>
+
+  <!-- Bildschirm 4: Begründung -->
+  <section aria-labelledby="b4">
+    <p class="bildschirm-titel">Bildschirm 4 von 4 · Etappe „Marla und Monika“</p>
+    <div class="karte">
+      <ol class="leiste" aria-label="Etappen"><li class="chip">✓ 🎪</li><li class="chip aktiv">💬 Marla und Monika</li></ol>
+      <h2 id="b4">Warum nicht fair?</h2>
+      <div class="auftrag"><small>DEIN AUFTRAG</small>Beende den Satz: <strong>Marlas Vorschlag ist nicht fair, weil …</strong></div>
+      <div class="optionen" role="group" aria-label="Marlas Vorschlag" style="grid-template-columns: 1fr">
+        <button class="option" aria-pressed="false" data-g="0">nur ein Kind zählt und alle anderen nicht</button>
+        <button class="option" aria-pressed="false" data-g="1">die Unicorns weniger Wasser haben</button>
+        <button class="option" aria-pressed="false" data-g="2">in ihrem Team mehr Kinder sind</button>
+      </div>
+      <p class="rueck" id="b4-rueck" aria-live="polite" hidden></p>
+      <p class="notiz">Danach derselbe Aufbau für Monika („… weil in ihrem Team mehr Kinder sind“). Falsche Optionen bekommen je eine Rückmeldung, die zuerst die Vermutung aufnimmt. Antippen statt Schreiben (kein Freitext).</p>
+    </div>
+  </section>
+
+</main>
+
+<script>
+  // Nur für den Entwurf: Werte aus dem Heft (Wettbewerb 1, ml)
+  const U = [15, 17, 12, 20], M = [13, 15, 15, 14, 18];
+  const NAMEN_U = ["Marla", "Andi", "Hakan", "Francy"], NAMEN_M = ["Harald", "Sarah", "Monika", "Chris", "Flo"];
+
+  function becherHtml(namen, werte) {
+    return werte.map((w, i) => `<div class="becher"><div class="glas"><i style="height:${w / 20 * 100}%"></i></div><span>${namen[i]}<br>${w} ml</span></div>`).join("");
+  }
+  document.getElementById("b1-teams").innerHTML =
+    `<div class="team u"><h3>🦄 Unicorns</h3><div class="becherreihe">${becherHtml(NAMEN_U, U)}</div></div>` +
+    `<div class="team m"><h3>⭐ Mathe-Asse</h3><div class="becherreihe">${becherHtml(NAMEN_M, M)}</div></div>`;
+
+  function auswahl(gruppe, daten, text) {
+    const knoepfe = [...document.querySelectorAll(gruppe)];
+    knoepfe.forEach((k) => k.addEventListener("click", () => {
+      knoepfe.forEach((x) => x.setAttribute("aria-pressed", String(x === k)));
+      const r = text[k.dataset[daten]]; const feld = document.getElementById(r.id);
+      feld.hidden = false; feld.textContent = r.text;
+    }));
+  }
+  auswahl("[data-v]", "v", [
+    { id: "b1-rueck", text: "Du denkst, die Unicorns haben gewonnen. Mal sehen, ob das stimmt." },
+    { id: "b1-rueck", text: "Du denkst, die Mathe-Asse haben gewonnen. Mal sehen, ob das stimmt." },
+    { id: "b1-rueck", text: "Das ist ehrlich. Wir finden es gleich heraus." }
+  ]);
+  auswahl("[data-w]", "w", [
+    { id: "b2-rueck", text: "Marla sagt: höchster Wert. Prüfen wir beide Sätze, auch den von Monika." },
+    { id: "b2-rueck", text: "Monika sagt: Summe. Prüfen wir beide Sätze, auch den von Marla." },
+    { id: "b2-rueck", text: "Du denkst, beide haben recht. Prüfen wir, ob beide Sätze zusammenpassen." },
+    { id: "b2-rueck", text: "Du denkst, keiner hat recht. Prüfen wir beide Sätze." }
+  ]);
+  auswahl("[data-g]", "g", [
+    { id: "b4-rueck", text: "Genau. Ein einzelner Wert sagt nichts über das ganze Team." },
+    { id: "b4-rueck", text: "Zusammen haben die Mathe-Asse mehr. Aber Marlas Satz sagt etwas anderes: Er schaut nur auf den höchsten Wert. Wer zählt da mit?" },
+    { id: "b4-rueck", text: "Das stimmt, aber es passt zu Monikas Satz. Was ist bei Marlas Satz anders?" }
+  ]);
+
+  // Fairness-Prüfer
+  let regel = "hoechster", mitKind = false;
+  const REGELTEXT = { hoechster: "Zählt nur das Kind mit dem höchsten Wert.", summe: "Zählt alles zusammen.", niedrigster: "Zählt nur das Kind mit dem niedrigsten Wert." };
+  const probiert = new Set(["hoechster"]);
+  function wertNachRegel(werte) {
+    return regel === "hoechster" ? Math.max(...werte) : regel === "summe" ? werte.reduce((a, b) => a + b, 0) : Math.min(...werte);
+  }
+  function pruefer() {
+    const u = mitKind ? U.concat([15]) : U;
+    const a = wertNachRegel(u), b = wertNachRegel(M);
+    document.getElementById("b3-regeltext").textContent = REGELTEXT[regel];
+    for (const [id, wert, kinder] of [["b3-u", a, u.length], ["b3-m", b, M.length]]) {
+      const el = document.getElementById(id), gewinnt = id === "b3-u" ? a > b : b > a;
+      el.querySelector(".zahl").textContent = wert + (regel === "summe" ? " ml" : " ml");
+      el.querySelector(".kinder").textContent = kinder + " Kinder";
+      el.querySelector(".sieger").textContent = gewinnt ? "🏆 gewinnt" : (a === b ? "gleich" : "");
+      el.classList.toggle("gewinnt", gewinnt);
+    }
+    document.querySelectorAll("[data-r]").forEach((k) => k.setAttribute("aria-pressed", String(k.dataset.r === regel)));
+    const h = document.getElementById("b3-hinweis");
+    if (probiert.size >= 2) {
+      h.hidden = false;
+      h.textContent = mitKind && regel === "summe" ? "Die Unicorns haben jetzt mehr Kinder, aber nicht besser gespielt. Trotzdem gewinnen sie. Ist das fair?"
+        : "Je nach Regel gewinnt ein anderes Team. Welche Regel ist fair?";
+    }
+  }
+  document.querySelectorAll("[data-r]").forEach((k) => k.addEventListener("click", () => { regel = k.dataset.r; probiert.add(regel); pruefer(); }));
+  document.getElementById("b3-kind").addEventListener("click", (e) => {
+    mitKind = !mitKind;
+    e.currentTarget.setAttribute("aria-pressed", String(mitKind));
+    e.currentTarget.textContent = mitKind ? "➖ Kind wieder wegnehmen" : "➕ Kind mit 15 ml zu den Unicorns";
+    pruefer();
+  });
+  pruefer();
+</script>
+</body>
+</html>
