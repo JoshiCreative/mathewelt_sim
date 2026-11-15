@@ -56,6 +56,25 @@ for (const datei of toolDateien()) {
       assert.doesNotMatch(html, /@import\s+url\(\s*["']?https?:/i);
     });
     if (datei === "index.html") {
+      // Säulen aus Kästchen: Die Kästchen müssen quadratisch sein (gleiche Kantenlänge für
+      // Breite und Höhe), damit Bildschirm und Heft zusammenpassen.
+      it("Säulen-Kästchen (.saeule .k) sind quadratisch", () => {
+        const regel = html.match(/\.saeule \.k\s*\{([^}]*)\}/);
+        assert.ok(regel, "Regel `.saeule .k` fehlt");
+        const wert = (name) => {
+          const m = regel[1].match(new RegExp(`(?:^|[;\\s])${name}\\s*:\\s*([^;]+)`));
+          return m ? m[1].trim() : null;
+        };
+        assert.equal(wert("width"), "var(--einh)", "Breite muss var(--einh) sein (keine Prozent, kein max-width)");
+        assert.equal(wert("height"), "var(--einh)", "Höhe muss var(--einh) sein");
+        assert.equal(wert("max-width"), null, "max-width würde das Kästchen wieder verzerren");
+        assert.equal(wert("aspect-ratio"), null, "nicht nötig, Breite und Höhe sind gleich");
+      });
+      it("Kästchen und Achse nutzen dieselbe Einheit (--einh)", () => {
+        const stapel = html.match(/\.saeule \.stapel\s*\{([^}]*)\}/);
+        assert.ok(stapel && /height:\s*calc\(var\(--einh\)\s*\*\s*20\)/.test(stapel[1]),
+          "Der Stapel muss 20 mal --einh hoch sein");
+      });
       it("Farben in index.html nur über :root-Variablen", () => {
         // Den ersten :root-Block (bis zur schließenden Klammer) ausblenden, Zeilen bleiben erhalten.
         const start = html.search(/:root\s*\{/);

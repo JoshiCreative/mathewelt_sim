@@ -1,0 +1,79 @@
+# Ablaufplan: Umbau der Mathewelt nach dem Heft (Wettbewerb 1 bis Brücke zu Wettbewerb 2)
+
+**Stand:** 15.11.2026, Entwurf zur Freigabe durch Josh. Es ist noch nichts gebaut. Quelle: Heft „Auf dem Schulfest" (Sproesser & Till, 13.03.2025, die Word-Datei), Arbeitsfassung in `docs/arbeitsheft-aufgaben.md`. Zeitangaben sind Schätzungen.
+
+## Was Josh will (Zusammenfassung)
+1. Die Mathewelt folgt dem Heft: Ausgangssituation, **Marla gegen Monika**, „Wie nennen wir das?", „Wer hat recht?".
+2. Die Kinder werden **durch eine Geschichte geführt**, nicht durch „Aufgabe 1, 2, 3". Es soll sich interaktiv anfühlen.
+3. Das **Freie Labor bleibt als Option**. Es wird zusätzlich der **Abschluss nach 1d** (es ersetzt den externen „Ausgleichen"-Link aus dem Heft).
+4. **Säulen bestehen aus quadratischen Kästchen**, damit Darstellung und Heft zusammenpassen und die Kinder später vom Bildschirm ins Heft übertragen können.
+5. Der Weg führt hin zu **Wettbewerb 2 (Würfel ziehen)**.
+
+## Befund im jetzigen Stand
+- **Kästchen nicht quadratisch:** `.saeule .k` hat Breite `72 %` (höchstens 70 px) und Höhe `--einh` (10 bis 20 px), siehe `index.html` Zeile 30 und 604. Das muss zuerst geändert werden.
+- Der Lernpfad beginnt mit einer Waage und zwei Bechern (14 und 6 ml). Das steht **nicht im Heft**. Danach kommen Unicorns und Mathe-Asse, und Marla und Monika fehlen ganz.
+- Die Ausgleichswerte 16 und 15 werden **vorgesagt** (Teil 1), bevor das Kind selbst ausgleicht. Im Heft findet das Kind sie selbst (1b, 1c) und begründet erst dann (1d).
+- Die Stationsleiste „1. Beobachten, 2. Vorhersagen, 3. Selbst machen" wirkt wie Nummerieren von Aufgaben.
+- Die Teile 2 und 3 laufen mit Team ZORRO. Im Heft gehört ZORRO zu **Wettbewerb 2c** (Würfel, fünften Wert bestimmen).
+
+## Neuer Ablauf als Geschichte
+Anzeige oben: eine **Etappenleiste mit Symbolen** statt „Teil 1, 2, 3". Wettbewerbe heißen „Wettbewerb", nie „Aufgabe". Jede Station: ein Auftrag, höchstens zwei Sätze, „Weiter" unten fest, Spoiler- und Tipp-Regel wie bisher.
+
+| Etappe | Inhalt (Heft) | Interaktion |
+|---|---|---|
+| **1. Das Schulfest** | Ausgangssituation. Wettbewerb 1 „Wasser balancieren". Ergebnisse als Becher der Unicorns (15, 17, 12, 20) und der Mathe-Asse (13, 15, 15, 14, 18). | Kind schaut an. Erste Vermutung: „Wer hat wohl gewonnen?" (Unicorns, Mathe-Asse, kann man nicht sagen). Die Vermutung wird gemerkt und später aufgegriffen. |
+| **2. Marla und Monika streiten** | Die zwei Sprechblasen aus dem Heft: Marla „höchster Wert", Monika „Summe höher". | Kind prüft beide Aussagen selbst: Höchster Wert antippen (20 gegen 18), Summe per Tipp (64 gegen 75). Frage: „Wer hat recht?" Auswahl: Marla, Monika, beide, keiner. Dann Satzbausteine zum Antippen für „Marlas Vorschlag ist nicht fair, weil …" und „Monikas Vorschlag ist nicht fair, weil …". Fairness-Prüfer (siehe unten). |
+| **3. Wie machen wir es fair?** | Heft 1b und 1c. | Erst Wasser umschütten (Becher), dann dasselbe als Säulen mit quadratischen Kästchen. Zuerst Unicorns, dann Mathe-Asse (Tippkarten 1 bis 4 als gestufte Tipps). Das Kind findet die Werte selbst. Vor dem Umstapeln schätzt es („Was wird es wohl?"). |
+| **4. Wie nennen wir das?** | Wort **Ausgleichswert** mit Erklärung. Brücke zur Rechnung: 64 geteilt durch 4, 75 geteilt durch 5. | Kind verbindet Wasser, Säulen und Rechnung. Satzbaustein: „Wenn alle gleich viel hätten, …" (LZ4, LZ7). |
+| **5. Wer hat gewonnen? Wer hat recht?** | Heft 1d. Die zwei bestehenden Stationen („Wer gewinnt?", „Satz beenden") ziehen hierher um. | Kind begründet, warum der Ausgleichswert fairer ist als Marla und Monika, und nennt den Sieger. Die Vermutung aus Etappe 1 wird aufgegriffen („Du hattest … vermutet"). |
+| **6. Freies Labor: Übe das Ausgleichen** | Ersatz für den Link „Ausgleichen" im Heft. | Das Freie Labor öffnet **zu dieser Station**, mit der Aufgabe „Ändere Wasserhöhen und Anzahl der Becher. Schätze den Ausgleichswert, dann prüfe." Rückweg zum Lernpfad per Knopf. Das Labor bleibt außerdem immer über den Knopf oben erreichbar (Lehrkräfte, schnelle Kinder). |
+| **7. Brücke zu Wettbewerb 2** | Heft Wettbewerb 2 „Würfel ziehen": Tabelle 4, 4, 3, 1 und 3, 2, 4, 1, 5. | Kind sieht die neue Tabelle und vermutet: „Wer hat besser abgeschnitten? Wie könnte man das herausfinden?" Es soll die Idee „ausgleichen" selbst übertragen. Danach geht es in Wettbewerb 2 weiter (Würfeltürme, später gebaut). Bis dahin endet der Lernpfad hier mit „Das wird gleich ausprobiert" und dem Weg zum Freien Labor. |
+
+### Fairness-Prüfer (neue Logik, testgetrieben)
+`siegerNachRegel(regel, teamA, teamB)` mit den Regeln `"hoechster"`, `"summe"`, `"ausgleich"`. Tests (zuerst rot): Aufgabe 1 gibt Unicorns, Mathe-Asse, Unicorns. Ein Kind mit 0 ml dazu ändert bei „summe" den Sieger nicht, ein weiteres Kind mit 15 ml schon. Leeres Team gibt `null`. Das Kind kann so Marlas und Monikas Regel selbst „anschalten", ein Kind hinzufügen und sehen, dass der Sieger kippt. Der Ausgleichswert bleibt gerecht. (Fehlerfalle „Summe statt Durchschnitt", `docs/lernziele.md`.)
+
+## Quadratische Kästchen (Querschnitt, gilt für alle Säulen im Tool)
+- Eine Kantenlänge `--k` für Breite **und** Höhe des Kästchens. Achse und Gitter nutzen dasselbe `--k` (also 1 Kästchen = 1 Einheit = 1 ml, quadratisch).
+- Die antippbare Säule bleibt mindestens 44 px breit, auch wenn das Kästchen schmaler ist. Das Kästchen steht mittig darin.
+- Regeltest in `tests/html-regeln.test.mjs`: Breite und Höhe von `.saeule .k` verwenden dieselbe Variable.
+- Querformat 1024×768: Bei 20 Kästchen Höhe ergibt sich etwa 16 bis 20 px Kantenlänge. Ob das auf dem iPad gut zu erkennen und zu treffen ist, **muss am iPad geprüft werden** (ab 30.11.). Wird es zu klein, bleibt als Ausweg, die Achse nur so hoch zu zeichnen, wie die Werte reichen (bei Unicorns und Mathe-Asse bis 20, beim Würfeln nur bis 5, dort werden die Kästchen größer).
+- Kästchen und Wasser: Beim Umschalten Säulen ↔ Becher bleiben dieselben Mengen sichtbar (1 Kästchen = 1 ml).
+
+## Schritte und Aufwand
+| Nr. | Schritt | Stunden |
+|---|---|---|
+| 1 | Quadratische Kästchen (Regeltest rot, dann CSS), Browser-Prüfung | 1,5 |
+| 2 | Säulen-Werkstatt für beliebige Teams verallgemeinern (Unicorns, Mathe-Asse, ZORRO). Logik mit Tests, Werte nicht mehr fest an ZORRO | 3 |
+| 3 | Etappenleiste und Stationsgerüst für die Geschichte (ohne „Aufgabe 1, 2, 3") | 2 |
+| 4 | Etappen 1 und 2: Ausgangssituation, Sprechblasen, `siegerNachRegel`, Fairness-Prüfer, Satzbausteine | 3,5 |
+| 5 | Etappe 3: Umschütten und Säulen für beide Teams, Schätzen davor, Tipps | 2,5 |
+| 6 | Etappen 4 und 5: Wort, Rechnung, Sieger und Begründung (vorhandene Stationen umbauen) | 1,5 |
+| 7 | Etappe 6: Freies Labor als Abschluss mit Rückweg | 1,5 |
+| 8 | Etappe 7: Brücke zu Wettbewerb 2 | 1 |
+| 9 | Durchspielen im Browser (richtig, falsch, Randfälle, Hoch- und Querformat), `didaktik-pruefer`, `spoiler-pruefer`, `kontrast-pruefer`, `qa-pruefer`, Doku anpassen | 2,5 |
+| | **Summe** | **ca. 19** |
+
+**Ehrlich zum Zeitplan:** 19 Stunden sind mehr als der ganze Dezember (12 bis 16 Stunden) und lassen kaum Platz für iPad-Test, Vorlesen-Knopf, Protokoll und Wettbewerb 2. Zwei Wege:
+- **Kernfassung (ca. 12 Stunden):** Schritte 1, 3, 4, 6, 7 und 8 sowie eine kleine Fassung von 5 (nur Säulen, Umschütten nur als Ansicht „Becher"), Schritt 2 nur so weit nötig, Schritt 9 kürzer. Das ist mein Vorschlag.
+- **Volle Fassung (ca. 19 Stunden):** alles, dafür rutscht Wettbewerb 2 in den Januar und die Entscheidung am 15.01.2027 zur Wippe fällt wahrscheinlich weg.
+
+## Reihenfolge und Arbeitsweise
+- Jeder Schritt: Test zuerst (rot), dann bauen (grün), `npm test` mit Anzahl nennen, ein Thema pro Commit auf Deutsch.
+- Plan Mode bei allem über etwa 30 Zeilen Änderung (Schritte 2 bis 8). `entwickler` und `gui-designer` **nie gleichzeitig** an `index.html`.
+- Nach Schritt 1, 4 und 7 jeweils Browser-Test durch mich und `browser-tester`, dann `spoiler-pruefer` und `didaktik-pruefer` (Spoiler: „Summe per Tipp" in Etappe 2, Ausgleichswerte erst nach eigener Lösung in Etappe 3).
+- Entwurf zuerst: Die Sprechblasen-Szene und die Etappenleiste bekommen einen kurzen Entwurf in `vorlage/` zur Freigabe, wie bei den Säulen. Zwei Runden höchstens.
+- Zahlen im Ablauf (16, 15, 64, 75, 20) kommen aus den Daten, nicht hartkodiert in Texten, damit nichts auseinanderläuft.
+
+## Entscheidungen für Josh (bitte vor Schritt 2)
+1. **ZORRO verschieben?** Im Heft gehört ZORRO zu Wettbewerb 2c. Im neuen Ablauf finden die Kinder die Werte 16 und 15 selbst, also kann die Vorhersage mit den echten Teams laufen. **Vorschlag: ja**, ZORRO wandert in Wettbewerb 2 (Rückwärtsaufgabe). Das ändert die Entscheidung vom 08.11.2026 („ZORRO für Vorhersage"). Der Grund damals (Teil 1 nannte die Werte schon) fällt weg.
+2. **Umschütten:** Wasser umschütten mit Pipette (Becher antippen, ml aufnehmen, in anderen Becher geben) oder nur Säulen mit Becher-Ansicht? **Vorschlag:** Kernfassung nur Säulen und Becher-Ansicht, Pipette bleibt im Freien Labor.
+3. **Etappenleiste:** Die Leiste „1. Beobachten, 2. Vorhersagen, 3. Selbst machen" ersetzen. Die didaktische Reihenfolge (Beobachten, Vorhersage, selbst machen) bleibt **intern** erhalten. **Vorschlag:** ersetzen durch Symbole der Etappen.
+4. **Kernfassung oder volle Fassung?** (siehe Zeitplan oben).
+
+## Später anpassen, wenn freigegeben
+- `docs/plan-aufgaben.md` (Aufgabe 1, ZORRO-Entscheidung), `docs/workshop-plan.md` (Zeitplan Dezember), `docs/didaktik.md` (Stationsleiste).
+- Diese Datei ist der Plan. `CLAUDE.md` bleibt unverändert.
+
+## Nicht geprüft
+- Wie die quadratischen Kästchen auf dem iPad aussehen und wie gut sie sich treffen lassen.
+- Ob die Sprechblasen-Szene für die 4. Klasse zu viel Text hat (Vorlesen-Knopf fehlt noch).

@@ -601,7 +601,7 @@
     #saeulen-meldung { border-color: var(--karte-rand); background: var(--rueck-hell); color: var(--text); }
     #saeulen-meldung.warnt { border-color: var(--warn-rand); background: var(--warn-hell); color: var(--warn-text); }
     .saeule .stapel { height: calc(var(--einh) * 20); display: flex; flex-direction: column-reverse; align-items: center; }
-    .saeule .k { flex: none; width: 72%; max-width: 70px; height: var(--einh); background: var(--kaestchen); border: 2px solid var(--kontur); border-radius: 3px; box-sizing: border-box; }
+    .saeule .k { flex: none; width: var(--einh); height: var(--einh); background: var(--kaestchen); border: 2px solid var(--kontur); border-radius: 3px; box-sizing: border-box; }
     .saeule .k:nth-child(5n) { background: var(--kaestchen-fuenf); }
     .saeule .k.hand { background: var(--hand); border-width: 3px; transform: translateY(-10px); }
     .saeule .name { height: var(--nameh); display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 800; font-size: 0.95rem; line-height: 1.15; margin-top: auto; }
@@ -629,13 +629,12 @@
     .saeulen-zaehler { margin: 8px 0 0; padding: 6px 12px; border: 3px solid var(--kontur); border-radius: 14px; font-weight: 800; background: var(--card); }
     .saeulen-zaehler[hidden], .saeulen-waage[hidden] { display: none; }
     @media (prefers-reduced-motion: reduce) { .saeulen-waage-balken, .saeulen-waage-balken span { transition: none; } }
-    /* Höhe der Kästchen an die Bildschirmhöhe koppeln, damit die Bühne neben bzw. unter dem Auftrag ohne Scrollen passt */
-    @media (orientation: landscape) and (min-width: 900px) { :root { --einh: clamp(9px, 1.4vh, 18px); --nameh: 42px; } }
-    @media (orientation: portrait), (max-width: 899px) { :root { --einh: clamp(9px, 1vh, 15px); --nameh: 40px; } }
+    /* Kästchen sind quadratisch: --einh ist Breite UND Höhe. Die Größe hängt an der Bildschirmhöhe,
+       damit die Bühne neben bzw. unter dem Auftrag auch im Modus "Vergleichen" ohne Scrollen passt */
+    @media (orientation: landscape) and (min-width: 900px) { :root { --einh: clamp(12px, 1.8vh, 20px); --nameh: 42px; } }
+    @media (orientation: portrait), (max-width: 899px) { :root { --einh: clamp(12px, 1.7vh, 20px); --nameh: 40px; } }
     @media (orientation: portrait) {
       .saeulen-buehne { max-width: none; padding: 6px 10px; }
-      .saeulen-leiste { margin-bottom: 2px; }
-      .saeulen-waage-balken { margin-bottom: 54px; }
       /* Vergleichen: Waage und Zähler neben dem Säulenfeld statt darunter */
       .saeulen-buehne.mit-waage { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); column-gap: 14px; align-items: start; }
       .saeulen-buehne.mit-waage .saeulen-leiste, .saeulen-buehne.mit-waage .aktions-meldung { grid-column: 1 / -1; }
@@ -644,6 +643,8 @@
       .saeulen-buehne.mit-waage .saeulen-waage { grid-column: 2; grid-row: 2; }
       .saeulen-buehne.mit-waage .saeulen-zaehler { grid-column: 2; grid-row: 3; align-self: start; }
       .saeulen-buehne.mit-waage .aktions-meldung { grid-row: 4; }
+      .saeulen-leiste { margin-bottom: 2px; }
+      .saeulen-waage-balken { margin-bottom: 54px; }
       /* Antwortknöpfe der Säulen-Stationen in einer Zeile (Schätzen) */
       body.lernpfad.lp-zeige-saeulen .lp-optionen { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
       /* Tipps im Lernpfad 2-spaltig */
