@@ -57,6 +57,11 @@ Anzeige oben: eine **Etappenleiste mit Symbolen** statt „Teil 1, 2, 3". Wettbe
 - **Kernfassung (ca. 12 Stunden):** Schritte 1, 3, 4, 6, 7 und 8 sowie eine kleine Fassung von 5 (nur Säulen, Umschütten nur als Ansicht „Becher"), Schritt 2 nur so weit nötig, Schritt 9 kürzer. Das ist mein Vorschlag.
 - **Volle Fassung (ca. 19 Stunden):** alles, dafür rutscht Wettbewerb 2 in den Januar und die Entscheidung am 15.01.2027 zur Wippe fällt wahrscheinlich weg.
 
+## Stand Schritt 2 (15.11.2026)
+- Erledigt: `TEAMS` (Unicorns, Mathe-Asse, ZORRO) im LOGIC-Block mit Tests, `haeufigsterWert` und `mitteMinMax`, die Werkstatt läuft pro Station mit einem Team (Feld `team`), Säulen je Team getrennt.
+- **Abweichung vom Plan, bewusst:** Die bestehenden Stationen laufen vorerst weiter mit **ZORRO**, nicht mit den Unicorns. Grund: Teil 1 nennt die Ausgleichswerte 16 und 15 schon, die Schätzstation wäre mit Unicorns reiner Spoiler. Die Umstellung kommt in Schritt 5, wenn die Kinder die Werte selbst finden.
+- **Für Schritt 5 merken (Fund des `spoiler-pruefer`):** Tipps, Auftrag, Rückmeldungen und Antwortkarten der Station „Schätzen" nennen ZORRO und feste Zahlen (9, 12, 13, 15). Beim Wechsel auf ein anderes Team müssen alle diese Texte mitwechseln, am besten aus `TEAMS` erzeugt.
+
 ## Reihenfolge und Arbeitsweise
 - Jeder Schritt: Test zuerst (rot), dann bauen (grün), `npm test` mit Anzahl nennen, ein Thema pro Commit auf Deutsch.
 - Plan Mode bei allem über etwa 30 Zeilen Änderung (Schritte 2 bis 8). `entwickler` und `gui-designer` **nie gleichzeitig** an `index.html`.
@@ -64,7 +69,15 @@ Anzeige oben: eine **Etappenleiste mit Symbolen** statt „Teil 1, 2, 3". Wettbe
 - Entwurf zuerst: Die Sprechblasen-Szene und die Etappenleiste bekommen einen kurzen Entwurf in `vorlage/` zur Freigabe, wie bei den Säulen. Zwei Runden höchstens.
 - Zahlen im Ablauf (16, 15, 64, 75, 20) kommen aus den Daten, nicht hartkodiert in Texten, damit nichts auseinanderläuft.
 
-## Entscheidungen für Josh (bitte vor Schritt 2)
+## Entschieden am 15.11.2026 (Josh)
+- **Kernfassung** (ca. 12 Stunden).
+- **ZORRO wandert nach Wettbewerb 2**, die Vorhersage läuft mit den echten Teams (Vorschlag 1 angenommen).
+- **Etappenleiste** ersetzt „1. Beobachten, 2. Vorhersagen, 3. Selbst machen" (Vorschlag 3 angenommen).
+- **Umschütten nur über Säulen und Becher-Ansicht**, die Pipette bleibt im Freien Labor (Vorschlag 2 angenommen).
+
+Die ursprüngliche Fragestellung steht zur Nachvollziehbarkeit darunter.
+
+## Ursprüngliche Entscheidungsfragen
 1. **ZORRO verschieben?** Im Heft gehört ZORRO zu Wettbewerb 2c. Im neuen Ablauf finden die Kinder die Werte 16 und 15 selbst, also kann die Vorhersage mit den echten Teams laufen. **Vorschlag: ja**, ZORRO wandert in Wettbewerb 2 (Rückwärtsaufgabe). Das ändert die Entscheidung vom 08.11.2026 („ZORRO für Vorhersage"). Der Grund damals (Teil 1 nannte die Werte schon) fällt weg.
 2. **Umschütten:** Wasser umschütten mit Pipette (Becher antippen, ml aufnehmen, in anderen Becher geben) oder nur Säulen mit Becher-Ansicht? **Vorschlag:** Kernfassung nur Säulen und Becher-Ansicht, Pipette bleibt im Freien Labor.
 3. **Etappenleiste:** Die Leiste „1. Beobachten, 2. Vorhersagen, 3. Selbst machen" ersetzen. Die didaktische Reihenfolge (Beobachten, Vorhersage, selbst machen) bleibt **intern** erhalten. **Vorschlag:** ersetzen durch Symbole der Etappen.

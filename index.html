@@ -957,7 +957,7 @@
     </section>
 
     <!-- Säulen-Werkstatt (Teil 2 und 3, Stationen mit zeige: "saeulen"). Gefüllt von saeulenZeigen(). -->
-    <section id="saeulen-buehne" class="saeulen-buehne" aria-label="Säulen-Werkstatt Team ZORRO">
+    <section id="saeulen-buehne" class="saeulen-buehne" aria-label="Säulen-Werkstatt">
       <div class="saeulen-leiste">
         <div class="seg" id="saeulen-modusgruppe" role="group" aria-label="Was möchtest du tun?" hidden>
           <button type="button" id="saeulen-m-stapeln" aria-pressed="true" onclick="lpSaeulenModusWechseln('stapeln')">Umstapeln</button>
@@ -1222,9 +1222,36 @@
       return nachSumme !== richtig;
     }
 
+    // Teamdaten aus dem Heft "Auf dem Schulfest" (Wettbewerb 1, Wasser in ml).
+    // ZORRO hat hier ausgedachte Wasserwerte (im Heft kommt ZORRO erst bei den Würfeln vor).
+    // Das Symbol gehört zur Team-Unterscheidung: Teams nie nur über Farbe zeigen.
+    const TEAMS = {
+      u: { name: "Unicorns",   symbol: "🦄", namen: ["Marla", "Andi", "Hakan", "Francy"],            start: [15, 17, 12, 20] },
+      m: { name: "Mathe-Asse", symbol: "⭐", namen: ["Harald", "Sarah", "Monika", "Chris", "Flo"],    start: [13, 15, 15, 14, 18] },
+      z: { name: "ZORRO",      symbol: "🦊", namen: ["Zoran", "Otto", "Riva", "Renée", "Olivia"],     start: [14, 9, 17, 11, 9] }
+    };
+
+    // Häufigster Wert, oder null bei leerer Liste und bei Gleichstand (dann gibt es keinen eindeutigen).
+    function haeufigsterWert(werte) {
+      const zaehler = new Map();
+      for (const w of werte) zaehler.set(w, (zaehler.get(w) || 0) + 1);
+      let beste = null, anzahl = 0, gleichstand = false;
+      for (const [w, n] of zaehler) {
+        if (n > anzahl) { beste = w; anzahl = n; gleichstand = false; }
+        else if (n === anzahl) gleichstand = true;
+      }
+      return beste === null || gleichstand ? null : beste;
+    }
+
+    // Mitte zwischen kleinstem und größtem Wert (Fehlvorstellung "Durchschnitt = Mitte"), null bei leerer Liste.
+    function mitteMinMax(werte) {
+      return werte.length ? (Math.min(...werte) + Math.max(...werte)) / 2 : null;
+    }
+
     const LOGIK = { MAX_ML, summe, ausgleichswert, istAusgeglichen, istGanzzahligTeilbar,
                     nimmWasser, gibWasser, runde, kindDazuAnfaenger, kindWegAnfaenger, summeSichtbar,
-                    waageNeigung, umgiessen, stapleUm, alleGleich, siegerTeam, summeTaeuscht };
+                    waageNeigung, umgiessen, stapleUm, alleGleich, siegerTeam, summeTaeuscht,
+                    TEAMS, haeufigsterWert, mitteMinMax };
     /* LOGIC-END */
 
     // Start-Presets angepasst, damit die Summen glatt durch die Kinder-Anzahl teilbar sind!
@@ -1736,11 +1763,21 @@
     let lpAntworten = {};
     let lpTipps = {}; // Anzahl genutzter Tipps pro Stationsindex
     let lpWaage = [14, 6]; // Waage-Stationen: ml in Becher A und Becher B
-    // Teil 2 und 3: Team ZORRO (Arbeitsheft Aufgabe 2c). Summe 60, Ausgleichswert 12.
-    const LP_ZORRO_NAMEN = ["Zoran", "Otto", "Riva", "Renée", "Olivia"];
-    const LP_ZORRO_START = [14, 9, 17, 11, 9];
-    const LP_SCHAETZUNGEN = ["9", "12", "13", "15"]; // Antwortmöglichkeiten der Schätzung (Station Schätzen)
-    let lpSaeulen = LP_ZORRO_START.slice(); // aktuelle Säulenhöhen (Kästchen)
+    // Säulen-Werkstatt: Jede Station kann ein Team festlegen (Feld "team": "u", "m" oder "z", siehe TEAMS
+    // im LOGIC-Block). Ohne Angabe läuft sie mit ZORRO (Summe 60, Ausgleichswert 12), bis der Umbau
+    // nach dem Heft die Stationen auf Unicorns und Mathe-Asse umstellt (docs/ablaufplan-umbau-aufgabe1.md).
+    const LP_SAEULEN_TEAM_STANDARD = "z";
+    const LP_SCHAETZUNGEN = ["9", "12", "13", "15"]; // Antwortmöglichkeiten der Schätzung (Station Schätzen, Team ZORRO)
+    // Aktuelle Säulenhöhen (Kästchen) für jedes Team getrennt, damit sich die Teams nicht überschreiben
+    function lpSaeulenStartAlle() {
+      const alle = {};
+      for (const k of Object.keys(TEAMS)) alle[k] = TEAMS[k].start.slice();
+      return alle;
+    }
+    let lpSaeulenTeams = lpSaeulenStartAlle();
+    function lpTeamKey() { return LP_STATIONEN[lpSchritt].team || LP_SAEULEN_TEAM_STANDARD; }
+    function lpTeam() { return TEAMS[lpTeamKey()]; }
+    function lpSaeulenIst() { return lpSaeulenTeams[lpTeamKey()]; } // Säulen des Teams der aktuellen Station
     let lpSaeulenHand = null;               // Index der Säule, aus der ein Kästchen aufgenommen wurde
     let lpSaeulenModus = "stapeln";         // "stapeln" | "vergleichen"
     let lpSaeulenAnsicht = "saeulen";       // "saeulen" | "becher"
@@ -1889,7 +1926,7 @@
                 "Die gestrichelte Linie zeigt die Höhe, die am Ende alle Säulen haben."],
         auftrag: () => "Stapel die Kästchen um, bis <strong>alle Säulen gleich hoch</strong> sind.",
         inhalt: () => "",
-        sperre: () => alleGleich(lpSaeulen) ? null : "Stapel weiter, bis alle Säulen gleich hoch sind."
+        sperre: () => alleGleich(lpSaeulenIst()) ? null : "Stapel weiter, bis alle Säulen gleich hoch sind."
       },
       {
         // Teil 3: Sieger-Vergleich (Heft 1d). Die Becher sind bewusst ausgeblendet, sonst stünde die
@@ -1942,7 +1979,7 @@
         auftrag: () => "",
         inhalt: () => `
           <p>Wasser, Waage, Säulen: Die Menge bleibt immer gleich, sie wird nur gerecht verteilt.
-          Bei ZORRO: ${summe(LP_ZORRO_START)} geteilt durch ${LP_ZORRO_START.length} ist ${ausgleichswert(LP_ZORRO_START)}.
+          Bei ${TEAMS.z.name}: ${summe(TEAMS.z.start)} geteilt durch ${TEAMS.z.start.length} ist ${ausgleichswert(TEAMS.z.start)}.
           So rechnest du den Ausgleichswert: alles zusammenzählen und durch die Anzahl teilen.</p>
           <div class="button-row"><button class="lp-knopf" onclick="modusWaehlen('labor')">Zum Freien Labor</button></div>`,
         sperre: () => null
@@ -2019,7 +2056,7 @@
 
     // Alles zurück auf Anfang (Lernpfad-Start)
     function lpSaeulenReset() {
-      lpSaeulen = LP_ZORRO_START.slice();
+      lpSaeulenTeams = lpSaeulenStartAlle();
       lpGestapelt = false;
       lpSaeulenAnsichtReset();
     }
@@ -2038,12 +2075,14 @@
     function saeulenZeigen() {
       const st = LP_STATIONEN[lpSchritt];
       const aktiv = !!st.interaktiv;
-      const werte = aktiv ? lpSaeulen : LP_ZORRO_START;
+      const team = lpTeam();
+      const werte = aktiv ? lpSaeulenIst() : team.start;
       const fertig = aktiv && alleGleich(werte);
       const tipps = lpTipps[lpSchritt] || 0;
       const vergleichen = aktiv && lpSaeulenModus === "vergleichen";
       const ansichtSaeulen = lpSaeulenAnsicht === "saeulen";
       const el = (id) => document.getElementById(id);
+      el("saeulen-buehne").setAttribute("aria-label", `Säulen-Werkstatt Team ${team.name}`);
 
       // Fokus merken, damit er nach dem Neuzeichnen nicht verloren geht
       const aktuell = document.activeElement;
@@ -2052,7 +2091,7 @@
       if (ansichtSaeulen) {
         const spalten = werte.map((w, i) => {
           const gewaehlt = vergleichen ? lpVergleich.includes(i) : lpSaeulenHand === i;
-          let label = `${LP_ZORRO_NAMEN[i]}: ${w} Kästchen`;
+          let label = `${team.namen[i]}: ${w} Kästchen`;
           if (!vergleichen && lpSaeulenHand === i) label += ", oberstes Kästchen aufgenommen";
           if (vergleichen && gewaehlt) label += ", für die Waage gewählt";
           const kaestchen = Array.from({ length: w }, (_, k) =>
@@ -2060,7 +2099,7 @@
           const seite = vergleichen && gewaehlt ? `<span class="ab">${lpVergleich.indexOf(i) === 0 ? "links" : "rechts"}</span>` : "";
           return `<button type="button" class="saeule" data-i="${i}" aria-pressed="${gewaehlt}" aria-label="${label}" onclick="lpSaeuleTippen(${i})"${aktiv && !fertig ? "" : " disabled"}>
             <div class="stapel">${kaestchen}</div>
-            <div class="name"><span>${LP_ZORRO_NAMEN[i]}</span><span class="tm" aria-hidden="true">🦊</span>${seite}</div></button>`;
+            <div class="name"><span>${team.namen[i]}</span><span class="tm" aria-hidden="true">${team.symbol}</span>${seite}</div></button>`;
         }).join("");
         // Ausgleichslinie: erst mit Tipp 4 oder nach dem Ausgleichen (verrät sonst die Antwort)
         const zeigeLinie = aktiv && (tipps >= 4 || fertig);
@@ -2073,7 +2112,7 @@
           <b>Ausgleichslinie ${ausgleichswert(werte)}</b></div></div></div>`;
       } else {
         const becher = werte.map((w, i) => `<figure><div class="cup-shell"><div class="water-fill" style="height: ${w / MAX_ML * 100}%;"></div></div>
-          <figcaption>${LP_ZORRO_NAMEN[i]} · ${w} ml</figcaption></figure>`).join("");
+          <figcaption>${team.namen[i]} · ${w} ml <span aria-hidden="true">${team.symbol}</span></figcaption></figure>`).join("");
         el("saeulen-flaeche").innerHTML = `<div class="saeulen-becher-reihe">${becher}</div>`;
       }
       if (merke !== null) {
@@ -2100,16 +2139,19 @@
         const winkel = beide ? Math.sign(waageNeigung(werte[l], werte[r])) * 10 : 0;
         el("saeulen-waage-balken").style.transform = `rotate(${winkel}deg)`;
         el("saeulen-waage-balken").style.setProperty("--neigung", `${winkel}deg`);
-        el("saeulen-waage-links").textContent = l === undefined ? "?" : `${LP_ZORRO_NAMEN[l]} ${werte[l]}`;
-        el("saeulen-waage-rechts").textContent = r === undefined ? "?" : `${LP_ZORRO_NAMEN[r]} ${werte[r]}`;
+        el("saeulen-waage-links").textContent = l === undefined ? "?" : `${team.namen[l]} ${werte[l]}`;
+        el("saeulen-waage-rechts").textContent = r === undefined ? "?" : `${team.namen[r]} ${werte[r]}`;
         el("saeulen-waage-text").textContent = !beide ? "Tippe zwei Säulen an."
           : werte[l] === werte[r] ? "Gerade! Diese zwei sind gleich hoch. Prüfe auch die anderen."
           : "Diese zwei sind nicht gleich hoch.";
       }
 
       // Zähler (Spoiler-Regel): Schätzen = nach Tipp 2 oder richtiger Schätzung, Umstapeln = ab Tipp 3
-      const zeigeZaehler = aktiv ? (tipps >= 3 || fertig)
-        : summeSichtbar("tipp", tipps, (st.tipps || []).length, lpSchaetzung() === 12);
+      // Bewusste Ausnahme von summeSichtbar: Im freigegebenen Säulen-Entwurf (vorlage/entwurf-saeulen.html)
+      // zeigen Tipp 3 den Zähler und Tipp 4 die Ausgleichslinie; der Zähler ist die Hilfe "alles zusammenzählen".
+      // Beim Abschluss (fertig) nennt die Meldung die Summe schon, der Zähler würde doppelt Platz brauchen
+      const zeigeZaehler = aktiv ? (tipps >= 3 && !fertig)
+        : summeSichtbar(st.summe, tipps, (st.tipps || []).length, lpSchaetzung() === ausgleichswert(werte));
       el("saeulen-zaehler").hidden = !zeigeZaehler;
       el("saeulen-zaehler").textContent = `Kästchen zusammen: ${summe(werte)} · Kinder: ${werte.length}`;
 
@@ -2118,18 +2160,20 @@
       if (fertig) {
         // Schluss-Rückmeldung in zwei Zeilen (nur Zahlen aus der Rechnung, kein Kindertext)
         const wert = ausgleichswert(werte);
-        const schaetz = lpSchaetzung();
+        // Die Schätzung gilt nur für das Team der Station "Schätzen", nicht für andere Teams
+        const schaetzTeam = (LP_STATIONEN.find((s) => s.titel === "Schätzen") || {}).team || LP_SAEULEN_TEAM_STANDARD;
+        const schaetz = lpTeamKey() === schaetzTeam ? lpSchaetzung() : null;
         const zeile1 = schaetz === null ? ""
           : schaetz === wert ? `Du hattest ${schaetz} geschätzt. Stimmt!`
-          : schaetz === 9 ? `Du hattest 9 geschätzt, den häufigsten Wert. Gerecht verteilt sind es ${wert}.`
-          : schaetz === 13 ? `Du hattest 13 geschätzt, die Mitte. Gerecht verteilt sind es ${wert}.`
+          : schaetz === haeufigsterWert(team.start) ? `Du hattest ${schaetz} geschätzt, den häufigsten Wert. Gerecht verteilt sind es ${wert}.`
+          : schaetz === mitteMinMax(team.start) ? `Du hattest ${schaetz} geschätzt, die Mitte. Gerecht verteilt sind es ${wert}.`
           : `Du hattest ${schaetz} geschätzt. Bei ${werte.length} Kindern sind es ${wert}.`;
         const zeile2 = `${summe(werte)} Kästchen, ${werte.length} Kinder: ${summe(werte)} geteilt durch ${werte.length} ist ${wert}.`;
         el("saeulen-meldung").innerHTML = (zeile1 ? zeile1 + "<br>" : "") + zeile2;
         return;
       } else if (!text) {
         text = aktiv ? SAEULEN_START_MELDUNG
-          : "Das ist Team ZORRO. Schau dir die Säulen an. Hier musst du noch nichts umstapeln.";
+          : `Das ist Team ${team.name}. Schau dir die Säulen an. Hier musst du noch nichts umstapeln.`;
       }
       el("saeulen-meldung").textContent = text;
       el("saeulen-meldung").classList.toggle("warnt", /ist voll|kein Kästchen/.test(text));
@@ -2138,15 +2182,16 @@
     // Tippen auf eine Säule: erst Kästchen aufnehmen, dann auf eine andere Säule legen (oder vergleichen)
     function lpSaeuleTippen(i) {
       const st = LP_STATIONEN[lpSchritt];
-      if (!st.interaktiv || alleGleich(lpSaeulen)) return;
-      const n = LP_ZORRO_NAMEN;
+      const saeulen = lpSaeulenIst();
+      if (!st.interaktiv || alleGleich(saeulen)) return;
+      const n = lpTeam().namen;
       if (lpSaeulenModus === "vergleichen") {
         const p = lpVergleich.indexOf(i);
         if (p >= 0) lpVergleich.splice(p, 1);
         else { if (lpVergleich.length === 2) lpVergleich.shift(); lpVergleich.push(i); }
         lpSaeulenMeldung = "Tippe zwei Säulen an. Die Waage vergleicht sie.";
       } else if (lpSaeulenHand === null) {
-        if (lpSaeulen[i] < 1) {
+        if (saeulen[i] < 1) {
           lpSaeulenMeldung = `${n[i]} hat kein Kästchen. Von hier kann ich nichts nehmen.`;
         } else {
           lpSaeulenHand = i;
@@ -2157,13 +2202,13 @@
         lpSaeulenMeldung = "Kästchen zurückgelegt. Tippe eine Säule an, um ein Kästchen zu nehmen.";
       } else {
         const von = lpSaeulenHand;
-        const neu = stapleUm(lpSaeulen, von, i);
+        const neu = stapleUm(saeulen, von, i);
         if (!neu) {
           lpSaeulenMeldung = `${n[i]} ist voll (${MAX_ML} Kästchen). Hier passt nichts mehr drauf. Probier eine andere Säule.`;
         } else {
           // Lob nach den Höhen VOR dem Zug (nicht jeder Zug bringt die Säulen näher zusammen)
-          const hoeheVon = lpSaeulen[von], hoeheNach = lpSaeulen[i];
-          lpSaeulen = neu;
+          const hoeheVon = saeulen[von], hoeheNach = saeulen[i];
+          lpSaeulenTeams[lpTeamKey()] = neu;
           lpSaeulenHand = null;
           lpGestapelt = true;
           lpSaeulenMeldung = hoeheVon > hoeheNach + 1 ? "Gut! Die Säulen sind jetzt näher beieinander."

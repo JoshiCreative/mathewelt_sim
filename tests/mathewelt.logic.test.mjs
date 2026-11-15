@@ -171,6 +171,72 @@ if (L) {
       });
     });
 
+    // Teamdaten aus dem Heft (Wettbewerb 1, Wasser). ZORRO hat hier ausgedachte Wasserwerte.
+    describe("TEAMS", () => {
+      it("kennt u, m und z", () => {
+        assert.deepEqual(Object.keys(L.TEAMS).sort(), ["m", "u", "z"]);
+      });
+      it("Unicorns: 15, 17, 12, 20 mit Ausgleichswert 16", () => {
+        assert.deepEqual(L.TEAMS.u.start, [15, 17, 12, 20]);
+        assert.equal(L.TEAMS.u.name, "Unicorns");
+        assert.equal(L.ausgleichswert(L.TEAMS.u.start), 16);
+      });
+      it("Mathe-Asse: 13, 15, 15, 14, 18 mit Ausgleichswert 15", () => {
+        assert.deepEqual(L.TEAMS.m.start, [13, 15, 15, 14, 18]);
+        assert.equal(L.TEAMS.m.name, "Mathe-Asse");
+        assert.equal(L.ausgleichswert(L.TEAMS.m.start), 15);
+      });
+      it("ZORRO: Summe 60, Ausgleichswert 12", () => {
+        assert.equal(L.TEAMS.z.name, "ZORRO");
+        assert.equal(L.summe(L.TEAMS.z.start), 60);
+        assert.equal(L.ausgleichswert(L.TEAMS.z.start), 12);
+      });
+      it("Heft-Namen: Unicorns Marla, Andi, Hakan, Francy; Mathe-Asse Harald, Sarah, Monika, Chris, Flo", () => {
+        assert.deepEqual(L.TEAMS.u.namen, ["Marla", "Andi", "Hakan", "Francy"]);
+        assert.deepEqual(L.TEAMS.m.namen, ["Harald", "Sarah", "Monika", "Chris", "Flo"]);
+        assert.deepEqual(L.TEAMS.z.namen, ["Zoran", "Otto", "Riva", "Renée", "Olivia"]);
+      });
+      it("jedes Team: gleich viele Namen wie Werte, alle Werte 0 bis 20 (Becher max. 20 ml)", () => {
+        for (const [k, t] of Object.entries(L.TEAMS)) {
+          assert.equal(t.namen.length, t.start.length, `Team ${k}`);
+          assert.ok(t.start.every((w) => Number.isInteger(w) && w >= 0 && w <= L.MAX_ML), `Team ${k}`);
+        }
+      });
+      it("jedes Team hat ein eigenes Symbol (Unterscheidung nicht nur über Farbe)", () => {
+        const symbole = Object.values(L.TEAMS).map((t) => t.symbol);
+        assert.ok(symbole.every((s) => typeof s === "string" && s.length > 0));
+        assert.equal(new Set(symbole).size, symbole.length);
+      });
+    });
+
+    // Hilfen für die Rückmeldung bei Fehlvorstellungen (LZ6): häufigster Wert, Mitte
+    describe("haeufigsterWert und mitteMinMax", () => {
+      it("ZORRO: häufigster Wert 9, Mitte 13", () => {
+        assert.equal(L.haeufigsterWert([14, 9, 17, 11, 9]), 9);
+        assert.equal(L.mitteMinMax([14, 9, 17, 11, 9]), 13);
+      });
+      it("Mathe-Asse: häufigster Wert 15, Mitte 15,5", () => {
+        assert.equal(L.haeufigsterWert([13, 15, 15, 14, 18]), 15);
+        assert.equal(L.mitteMinMax([13, 15, 15, 14, 18]), 15.5);
+      });
+      it("Unicorns: kein häufigster Wert (alle verschieden), Mitte 16", () => {
+        assert.equal(L.haeufigsterWert([15, 17, 12, 20]), null);
+        assert.equal(L.mitteMinMax([15, 17, 12, 20]), 16);
+      });
+      it("Gleichstand beim häufigsten Wert gibt null", () => {
+        assert.equal(L.haeufigsterWert([1, 1, 2, 2]), null);
+      });
+      it("leere Liste gibt null", () => {
+        assert.equal(L.haeufigsterWert([]), null);
+        assert.equal(L.mitteMinMax([]), null);
+      });
+      it("Eingabe wird nicht verändert", () => {
+        const w = [3, 1, 2];
+        L.mitteMinMax(w); L.haeufigsterWert(w);
+        assert.deepEqual(w, [3, 1, 2]);
+      });
+    });
+
     // Umgießen von einem Becher in den anderen (Waage am Lernpfad-Anfang)
     describe("umgiessen", () => {
       it("[14, 6] von 0 gibt [13, 7]", () => {
