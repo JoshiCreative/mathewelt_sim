@@ -62,6 +62,15 @@ Anzeige oben: eine **Etappenleiste mit Symbolen** statt „Teil 1, 2, 3". Wettbe
 - **Abweichung vom Plan, bewusst:** Die bestehenden Stationen laufen vorerst weiter mit **ZORRO**, nicht mit den Unicorns. Grund: Teil 1 nennt die Ausgleichswerte 16 und 15 schon, die Schätzstation wäre mit Unicorns reiner Spoiler. Die Umstellung kommt in Schritt 5, wenn die Kinder die Werte selbst finden.
 - **Für Schritt 5 merken (Fund des `spoiler-pruefer`):** Tipps, Auftrag, Rückmeldungen und Antwortkarten der Station „Schätzen" nennen ZORRO und feste Zahlen (9, 12, 13, 15). Beim Wechsel auf ein anderes Team müssen alle diese Texte mitwechseln, am besten aus `TEAMS` erzeugt.
 
+## Stand Schritt 3 (15.11.2026)
+- Erledigt: `ETAPPEN`, `etappenStatus`, `sichtbareEtappen` im LOGIC-Block mit Tests; die Leiste zeigt nur Etappen mit Stationen, springt nie rückwärts, nicht antippbar. Jede Station trägt `etappe`. Ein Regeltest sorgt dafür, dass im Lernpfad kein „Teil 1/2/3“ und keine „Aufgabe 1/2/3“ mehr steht. Die Zwischenseite heißt „Weiter geht's: erst schätzen“.
+- Vorläufige Zuordnung: Alle Stationen bis zum Umstapeln gehören zu „Fair machen“, die Sieger-Stationen zu „Wer gewinnt?“. Mit Schritt 4 bis 8 kommen die übrigen Etappen dazu.
+- **Offene Gestaltungsfragen (Vorschläge von `didaktik-pruefer`, nicht umgesetzt, weil Josh Namen und Symbole am 15.11. freigegeben hat):**
+  - „Fair machen“ und „Üben“ klingen wie Aufträge. Alternativen: „Wie machen wir es fair?“ bzw. „Gerecht teilen“; „Selbst ausprobieren“ oder „Im Labor“.
+  - 🎪 (Schulfest) und 🧪 (Üben) passen schlecht. Alternativen: 🎈 oder 🏫; ✏️ oder 💧.
+  - Offene und fertige Etappen zeigen nur das Symbol. Wer 🔤 oder 🧪 sieht, errät den Inhalt nicht. Alternative: Namen klein unter dem Symbol (am iPad prüfen).
+- **Kontrast (Fund `kontrast-pruefer`):** Texte bestehen alle (mindestens 4,76 zu 1). Die hellen Chip-Ränder der offenen und fertigen Etappen haben nur etwa 1,4 bis 1,5 zu 1. `docs/gestaltung.md` verlangt dafür nichts, die Chips sind nicht antippbar. Beim iPad-Test ansehen.
+
 ## Reihenfolge und Arbeitsweise
 - Jeder Schritt: Test zuerst (rot), dann bauen (grün), `npm test` mit Anzahl nennen, ein Thema pro Commit auf Deutsch.
 - Plan Mode bei allem über etwa 30 Zeilen Änderung (Schritte 2 bis 8). `entwickler` und `gui-designer` **nie gleichzeitig** an `index.html`.

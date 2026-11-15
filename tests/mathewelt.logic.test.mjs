@@ -237,6 +237,51 @@ if (L) {
       });
     });
 
+    // Etappen der Lernpfad-Geschichte (Leiste oben): Reihenfolge, Status, Sichtbarkeit
+    describe("ETAPPEN, etappenStatus und sichtbareEtappen", () => {
+      const ids = ["fair", "wort", "sieger"];
+      it("ETAPPEN: sieben Etappen in der Reihenfolge des Ablaufplans, mit Name und Symbol", () => {
+        assert.deepEqual(L.ETAPPEN.map((e) => e.id),
+          ["schulfest", "streit", "fair", "wort", "sieger", "ueben", "wuerfel"]);
+        assert.ok(L.ETAPPEN.every((e) => e.name && e.symbol));
+      });
+      it("ETAPPEN: Namen und Ids sind eindeutig", () => {
+        assert.equal(new Set(L.ETAPPEN.map((e) => e.id)).size, L.ETAPPEN.length);
+        assert.equal(new Set(L.ETAPPEN.map((e) => e.name)).size, L.ETAPPEN.length);
+      });
+      it("Status: davor fertig, aktuelle aktiv, danach offen", () => {
+        assert.deepEqual(L.etappenStatus(ids, "wort"), ["fertig", "aktiv", "offen"]);
+      });
+      it("Status: erste Etappe, nichts fertig", () => {
+        assert.deepEqual(L.etappenStatus(ids, "fair"), ["aktiv", "offen", "offen"]);
+      });
+      it("Status: Zwischenseite (pause) zählt die aktuelle Etappe als fertig", () => {
+        assert.deepEqual(L.etappenStatus(ids, "wort", true), ["fertig", "fertig", "offen"]);
+      });
+      it("Status: unbekannte Etappe: alles offen, kein Absturz", () => {
+        assert.deepEqual(L.etappenStatus(ids, "gibtsnicht"), ["offen", "offen", "offen"]);
+        assert.deepEqual(L.etappenStatus(ids, undefined), ["offen", "offen", "offen"]);
+      });
+      it("Status: leere Liste gibt leere Liste", () => {
+        assert.deepEqual(L.etappenStatus([], "fair"), []);
+      });
+      it("sichtbare Etappen: nur die mit Stationen, in ETAPPEN-Reihenfolge, ohne Doppelte", () => {
+        assert.deepEqual(L.sichtbareEtappen(["sieger", "fair", "fair", "sieger", "fair"]), ["fair", "sieger"]);
+      });
+      it("sichtbare Etappen: unbekannte Ids werden ignoriert, leere Liste gibt leere Liste", () => {
+        assert.deepEqual(L.sichtbareEtappen(["fair", "quatsch"]), ["fair"]);
+        assert.deepEqual(L.sichtbareEtappen([]), []);
+      });
+      it("die Leiste springt nie rückwärts: Status folgt der Reihenfolge", () => {
+        const sicht = L.sichtbareEtappen(["fair", "fair", "sieger", "sieger"]);
+        const rang = { fertig: 0, aktiv: 1, offen: 2 };
+        for (const aktuell of sicht) {
+          const s = L.etappenStatus(sicht, aktuell).map((z) => rang[z]);
+          assert.deepEqual(s, [...s].sort((a, b) => a - b), `aktuell ${aktuell}`);
+        }
+      });
+    });
+
     // Umgießen von einem Becher in den anderen (Waage am Lernpfad-Anfang)
     describe("umgiessen", () => {
       it("[14, 6] von 0 gibt [13, 7]", () => {

@@ -70,6 +70,18 @@ for (const datei of toolDateien()) {
         assert.equal(wert("max-width"), null, "max-width würde das Kästchen wieder verzerren");
         assert.equal(wert("aspect-ratio"), null, "nicht nötig, Breite und Höhe sind gleich");
       });
+      // Der Lernpfad soll sich wie eine Geschichte anfühlen, nicht wie Aufgabe 1, 2, 3 (Ablaufplan Umbau).
+      it("Lernpfad-Texte enthalten kein „Teil 1/2/3“, „Aufgabe 1/2/3“ und keine Nummerierung der Lernphasen", () => {
+        const start = html.indexOf("const LP_STATIONEN");
+        const ende = html.indexOf("function lpNochmalText");
+        assert.ok(start > 0 && ende > start, "LP_STATIONEN nicht gefunden");
+        // Kommentare ausblenden, nur sichtbare Texte prüfen
+        const text = html.slice(start, ende).replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+        assert.doesNotMatch(text, /Teil\s*[123]\b/);
+        assert.doesNotMatch(text, /Aufgabe\s*\d/);
+        assert.doesNotMatch(text, /Beobachten|Vorhersagen|Selbst machen/);
+        assert.doesNotMatch(html, /const TEILE\b/, "die alte Leiste TEILE ist ersetzt");
+      });
       it("Kästchen und Achse nutzen dieselbe Einheit (--einh)", () => {
         const stapel = html.match(/\.saeule \.stapel\s*\{([^}]*)\}/);
         assert.ok(stapel && /height:\s*calc\(var\(--einh\)\s*\*\s*20\)/.test(stapel[1]),

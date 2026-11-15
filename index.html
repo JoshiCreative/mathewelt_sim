@@ -1248,10 +1248,37 @@
       return werte.length ? (Math.min(...werte) + Math.max(...werte)) / 2 : null;
     }
 
+    // Etappen der Lernpfad-Geschichte (Leiste oben, Ablaufplan docs/ablaufplan-umbau-aufgabe1.md).
+    // Die Leiste zeigt nur bei der aktuellen Etappe Symbol und Namen, sonst nur das Symbol (Name im aria-label).
+    // Die Reihenfolge hier ist die Reihenfolge der Geschichte.
+    const ETAPPEN = [
+      { id: "schulfest", name: "Schulfest",        symbol: "🎪" },
+      { id: "streit",    name: "Marla und Monika", symbol: "💬" },
+      { id: "fair",      name: "Fair machen",      symbol: "⚖️" },
+      { id: "wort",      name: "Neues Wort",       symbol: "🔤" },
+      { id: "sieger",    name: "Wer gewinnt?",     symbol: "🏆" },
+      { id: "ueben",     name: "Üben",             symbol: "🧪" },
+      { id: "wuerfel",   name: "Würfel",           symbol: "🎲" }
+    ];
+
+    // Status jeder Etappe in "ids" (in dieser Reihenfolge): "fertig", "aktiv" oder "offen".
+    // pause = Zwischenseite am Ende einer Etappe: die aktuelle Etappe zählt dann schon als fertig.
+    // Unbekannte oder fehlende Etappe: alles "offen".
+    function etappenStatus(ids, aktuell, pause = false) {
+      const pos = ids.indexOf(aktuell);
+      return ids.map((_, i) => pos < 0 ? "offen" : i < pos ? "fertig" : i === pos ? (pause ? "fertig" : "aktiv") : "offen");
+    }
+
+    // Welche Etappen haben Stationen? Ergebnis in ETAPPEN-Reihenfolge, ohne Doppelte und ohne unbekannte Ids.
+    // So wächst die Leiste mit dem Umbau und springt nie rückwärts.
+    function sichtbareEtappen(stationsEtappen) {
+      return ETAPPEN.map((e) => e.id).filter((id) => stationsEtappen.includes(id));
+    }
+
     const LOGIK = { MAX_ML, summe, ausgleichswert, istAusgeglichen, istGanzzahligTeilbar,
                     nimmWasser, gibWasser, runde, kindDazuAnfaenger, kindWegAnfaenger, summeSichtbar,
                     waageNeigung, umgiessen, stapleUm, alleGleich, siegerTeam, summeTaeuscht,
-                    TEAMS, haeufigsterWert, mitteMinMax };
+                    TEAMS, haeufigsterWert, mitteMinMax, ETAPPEN, etappenStatus, sichtbareEtappen };
     /* LOGIC-END */
 
     // Start-Presets angepasst, damit die Summen glatt durch die Kinder-Anzahl teilbar sind!
@@ -1757,7 +1784,6 @@
     // ===== Lernpfad: Beobachten → Vorhersagen → Selbst machen =====
     // Didaktischer Aufbau nach dem Lernpfad-Prinzip (siehe docs/didaktik.md).
     // Gespeichert wird nur die Moduswahl in sessionStorage, keine Antworten.
-    const TEILE = ["Beobachten", "Vorhersagen", "Selbst machen"];
     let modus = null; // "lernpfad" oder "labor"
     let lpSchritt = 0;
     let lpAntworten = {};
@@ -1792,7 +1818,7 @@
 
     const LP_STATIONEN = [
       {
-        teil: 0,
+        etappe: "fair",
         zeige: "waage",
         titel: "Zwei Becher auf der Waage",
         summe: "nein",
@@ -1805,7 +1831,7 @@
           : lpAntworten.fair === undefined ? "Wähle zuerst eine Antwort." : "Probiere es noch einmal."
       },
       {
-        teil: 0,
+        etappe: "fair",
         zeige: "waage",
         titel: "Fair verteilen",
         summe: "nein",
@@ -1821,7 +1847,7 @@
         sperre: () => istAusgeglichen(lpWaage) ? null : "Gieße weiter, bis die Waage gerade steht."
       },
       {
-        teil: 0,
+        etappe: "fair",
         zeige: "waage",
         titel: "Neues Wort: Ausgleichswert",
         summe: "nein",
@@ -1840,7 +1866,7 @@
           : lpAntworten.zusammen === undefined ? "Wähle zuerst eine Antwort." : "Probiere es noch einmal."
       },
       {
-        teil: 0,
+        etappe: "fair",
         zeige: "teams",
         titel: "Die Becher ansehen",
         auftrag: () => "Jetzt hat jedes Kind einen Becher. Welches Team hat <strong>insgesamt</strong> mehr Wasser?",
@@ -1854,7 +1880,7 @@
           : lpAntworten.mehr === undefined ? "Wähle zuerst eine Antwort." : "Probiere es noch einmal."
       },
       {
-        teil: 0,
+        etappe: "fair",
         zeige: "teams",
         titel: "Gerecht verteilen",
         auftrag: () => "Tippe auf <strong>„Mathematisch exakt ausgleichen“</strong>.",
@@ -1864,7 +1890,7 @@
           ? null : "Tippe zuerst auf „Mathematisch exakt ausgleichen“."
       },
       {
-        teil: 0,
+        etappe: "fair",
         zeige: "teams",
         titel: "Was ist gleich geblieben?",
         summe: "tipp",
@@ -1884,20 +1910,20 @@
           : lpAntworten.gleich === undefined ? "Wähle zuerst eine Antwort." : "Probiere es noch einmal."
       },
       {
-        teil: 0,
+        etappe: "fair",
         zeige: "keins",
-        titel: "Teil 1 geschafft ✓",
+        titel: "Weiter geht's: erst schätzen",
         pause: true,
         summe: "ja",
         auftrag: () => "",
         inhalt: () => `
-          <p>Du hast <strong>beobachtet</strong>: Beim Ausgleichen bleibt die Summe gleich. Jedes Kind bekommt den Ausgleichswert.</p>
-          <p class="lp-erklaerung">Als Nächstes schätzt du, bevor du rechnest. Tippe auf „Weiter“ für Teil 2.</p>`,
+          <p>Das Wasser wurde nur <strong>umverteilt</strong>. Nichts ging verloren. Jedes Kind bekommt den Ausgleichswert.</p>
+          <p class="lp-erklaerung">Als Nächstes schätzt du, bevor du rechnest.</p>`,
         sperre: () => null
       },
       {
         // Teil 2: Vorhersage. Säulen nur ansehen, die Schätzung wird in Teil 3 geprüft.
-        teil: 1,
+        etappe: "fair",
         zeige: "saeulen",
         titel: "Schätzen",
         summe: "tipp",
@@ -1915,7 +1941,7 @@
       },
       {
         // Teil 3: Selbst machen. Kästchen umstapeln (Tippen, Tippen).
-        teil: 2,
+        etappe: "fair",
         zeige: "saeulen",
         interaktiv: true,
         titel: "Selbst umstapeln",
@@ -1931,9 +1957,9 @@
       {
         // Teil 3: Sieger-Vergleich (Heft 1d). Die Becher sind bewusst ausgeblendet, sonst stünde die
         // Antwort direkt vor dem Kind (Spoiler-Regel). Die Zahlen kommen erst über den letzten Tipp.
-        teil: 2,
+        etappe: "sieger",
         zeige: "keins",
-        titel: "Wer gewinnt?",
+        titel: "Fairer Vergleich",
         summe: "nein",
         // Hinweis: Die Tipp-Texte werden einmal beim Laden aus den Startwerten gebaut. Das stimmt,
         // weil der Lernpfad immer mit Preset 1 läuft und das Ausgleichen die Summe nicht ändert.
@@ -1951,7 +1977,7 @@
       },
       {
         // Teil 3: Satzbaustein zur Begründung (LZ4). Falsche Gründe: höchster Wert, Summe.
-        teil: 2,
+        etappe: "sieger",
         zeige: "keins",
         titel: "Satz beenden",
         summe: "nein",
@@ -1970,7 +1996,7 @@
           : lpAntworten.grund === undefined ? "Wähle zuerst eine Antwort." : "Probiere es noch einmal."
       },
       {
-        teil: 2,
+        etappe: "sieger",
         zeige: "keins",
         titel: "Geschafft ✓",
         pause: true,
@@ -2290,14 +2316,25 @@
       document.body.classList.toggle("lp-summe-aus",
         !summeSichtbar(st.summe, lpTipps[lpSchritt] || 0, (st.tipps || []).length, beantwortet));
 
-      document.getElementById("lp-teile").innerHTML = TEILE.map((t, i) => {
-        const zustand = (i < st.teil || (st.pause && i === st.teil)) ? "fertig" : i === st.teil ? "aktiv" : "";
-        const zeichen = zustand === "fertig" ? "✓ " : zustand === "aktiv" ? "▶ " : "";
-        return `<li class="lp-teil ${zustand}"${zustand === "aktiv" ? ' aria-current="step"' : ""}>${zeichen}${i + 1}. ${t}</li>`;
+      // Etappenleiste (nicht antippbar): nur Etappen, die schon Stationen haben. Die aktuelle zeigt Symbol und
+      // Namen, die anderen nur das Symbol (✓ bei fertigen). Der Name steht für Vorlese-Software im aria-label.
+      const sicht = sichtbareEtappen(LP_STATIONEN.map((s) => s.etappe));
+      // Zwischenseite: Die Etappe zählt nur als fertig, wenn es ihre letzte Station ist (sonst würde die Leiste zurückspringen)
+      const stationenDerEtappe = LP_STATIONEN.filter((s) => s.etappe === st.etappe);
+      const etappeFertig = !!st.pause && stationenDerEtappe[stationenDerEtappe.length - 1] === st;
+      const status = etappenStatus(sicht, st.etappe, etappeFertig);
+      document.getElementById("lp-teile").innerHTML = sicht.map((id, i) => {
+        const e = ETAPPEN.find((x) => x.id === id);
+        const z = status[i];
+        const text = z === "aktiv" ? `<span aria-hidden="true">${e.symbol} ${e.name}</span>`
+          : `<span aria-hidden="true">${z === "fertig" ? "✓ " : ""}${e.symbol}</span>`;
+        const beschriftung = z === "fertig" ? `${e.name}, geschafft` : z === "aktiv" ? `${e.name}, jetzt` : `${e.name}, noch offen`;
+        return `<li class="lp-teil${z === "offen" ? "" : " " + z}" aria-label="${beschriftung}"${z === "aktiv" ? ' aria-current="step"' : ""}>${text}</li>`;
       }).join("");
 
-      const imTeil = LP_STATIONEN.filter(s => s.teil === st.teil && !s.pause);
-      document.getElementById("lp-titel").textContent = (st.pause || imTeil.length === 1)
+      // "Schritt x von y" nur bei kurzen Etappen (2 bis 4 Stationen), bei langen wäre der Zähler entmutigend
+      const imTeil = LP_STATIONEN.filter(s => s.etappe === st.etappe && !s.pause);
+      document.getElementById("lp-titel").textContent = (st.pause || imTeil.length < 2 || imTeil.length > 4)
         ? st.titel
         : `Schritt ${imTeil.indexOf(st) + 1} von ${imTeil.length}: ${st.titel}`;
 
@@ -2320,7 +2357,8 @@
       weiter.disabled = !!hinweis;
       weiter.innerHTML = hinweis ? "🔒 Weiter" : "Weiter &rarr;";
       document.getElementById("lp-zurueck").disabled = lpSchritt === 0;
-      document.getElementById("lp-hinweis").textContent = st.letzte ? "" : (hinweis || "Gut gemacht! Tippe auf „Weiter“.");
+      document.getElementById("lp-hinweis").textContent = st.letzte ? ""
+        : (hinweis || (st.pause ? "Tippe auf „Weiter“." : "Gut gemacht! Tippe auf „Weiter“."));
     }
 
     function lpGehe(richtung) {
