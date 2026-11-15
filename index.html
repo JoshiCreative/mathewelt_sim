@@ -1203,9 +1203,27 @@
       return werte.length >= 2 && istAusgeglichen(werte);
     }
 
+    // Sieger-Vergleich zweier Teams: 0 = Team A hat den größeren Ausgleichswert, 1 = Team B,
+    // 2 = gleich, null = ein Team ist leer (dann gibt es nichts zu vergleichen).
+    function siegerTeam(a, b) {
+      if (!a.length || !b.length) return null;
+      const x = ausgleichswert(a), y = ausgleichswert(b);
+      return istAusgeglichen([x, y]) ? 2 : x > y ? 0 : 1;
+    }
+
+    // True, wenn die Summe einen anderen Sieger nennt als der Ausgleichswert
+    // (Fehlvorstellung "Summe statt Durchschnitt": das Team mit mehr Kindern hat oft mehr zusammen).
+    function summeTaeuscht(a, b) {
+      const richtig = siegerTeam(a, b);
+      if (richtig === null) return false;
+      const sa = summe(a), sb = summe(b);
+      const nachSumme = istAusgeglichen([sa, sb]) ? 2 : sa > sb ? 0 : 1;
+      return nachSumme !== richtig;
+    }
+
     const LOGIK = { MAX_ML, summe, ausgleichswert, istAusgeglichen, istGanzzahligTeilbar,
                     nimmWasser, gibWasser, runde, kindDazuAnfaenger, kindWegAnfaenger, summeSichtbar,
-                    waageNeigung, umgiessen, stapleUm, alleGleich };
+                    waageNeigung, umgiessen, stapleUm, alleGleich, siegerTeam, summeTaeuscht };
     /* LOGIC-END */
 
     // Start-Presets angepasst, damit die Summen glatt durch die Kinder-Anzahl teilbar sind!

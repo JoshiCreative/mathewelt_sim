@@ -130,6 +130,47 @@ if (L) {
       });
     });
 
+    // Sieger-Vergleich (Heft Aufgabe 1d): Wer hat den größeren Ausgleichswert?
+    describe("siegerTeam und summeTaeuscht", () => {
+      const unicorns = [15, 17, 12, 20];    // Summe 64, 4 Kinder, Ausgleichswert 16
+      const asse = [13, 15, 15, 14, 18];    // Summe 75, 5 Kinder, Ausgleichswert 15
+      it("Aufgabe 1: Unicorns (16) schlagen Mathe-Asse (15) -> 0", () => {
+        assert.equal(L.siegerTeam(unicorns, asse), 0);
+      });
+      it("Reihenfolge getauscht gibt 1", () => {
+        assert.equal(L.siegerTeam(asse, unicorns), 1);
+      });
+      it("gleicher Ausgleichswert gibt 2 (Aufgabe 2: beide 3)", () => {
+        assert.equal(L.siegerTeam([4, 4, 3, 1], [3, 2, 4, 1, 5]), 2);
+      });
+      it("Rundungsunterschied unter der Toleranz zählt als gleich", () => {
+        assert.equal(L.siegerTeam([0.1 + 0.2], [0.3]), 2);
+      });
+      it("leeres Team gibt null, nicht 0 oder 1", () => {
+        assert.equal(L.siegerTeam([], asse), null);
+        assert.equal(L.siegerTeam(unicorns, []), null);
+        assert.equal(L.siegerTeam([], []), null);
+      });
+      it("0 ml in einem Becher zählt mit (Team [0, 4] gegen [1, 1])", () => {
+        assert.equal(L.siegerTeam([0, 4], [1, 1]), 0);
+      });
+      it("Eingabe wird nicht verändert", () => {
+        const u = [15, 17, 12, 20];
+        L.siegerTeam(u, asse);
+        assert.deepEqual(u, [15, 17, 12, 20]);
+      });
+      it("Aufgabe 1: Die Summe täuscht (Mathe-Asse 75 > Unicorns 64)", () => {
+        assert.equal(L.summeTaeuscht(unicorns, asse), true);
+      });
+      it("Aufgabe 3: Summe und Ausgleichswert nennen denselben Sieger", () => {
+        // Unicorns 84 / 4 = 21, Mathe-Asse 110 / 5 = 22
+        assert.equal(L.summeTaeuscht([28, 19, 20, 17], [25, 23, 18, 19, 25]), false);
+      });
+      it("leeres Team: täuscht nicht", () => {
+        assert.equal(L.summeTaeuscht([], asse), false);
+      });
+    });
+
     // Umgießen von einem Becher in den anderen (Waage am Lernpfad-Anfang)
     describe("umgiessen", () => {
       it("[14, 6] von 0 gibt [13, 7]", () => {
