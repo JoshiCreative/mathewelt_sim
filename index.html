@@ -575,7 +575,7 @@
     @media (max-height: 860px) { .waage-buehne { zoom: .85; } }
     @media (prefers-reduced-motion: reduce) { .waage-balken, .waage-ende { transition: none; } }
     .lp-knopf.waage-giessen { min-height: 56px; font-weight: 700; flex: 1 1 220px; }
-    /* Säulen-Werkstatt (Teil 2 und 3): nur Grundstruktur, Feinschliff macht der gui-designer */
+    /* Säulen-Werkstatt (Etappe "Fair machen"): nur Grundstruktur, Feinschliff macht der gui-designer */
     body:not(.lp-zeige-saeulen) #saeulen-buehne { display: none; }
     body.lernpfad.lp-zeige-saeulen .teams-grid { display: none; }
     .saeulen-buehne { background: var(--card); border: 3px solid var(--kontur); border-radius: 18px; padding: 10px; margin: 0 auto 16px; max-width: 560px; width: 100%; box-sizing: border-box; }
@@ -1002,7 +1002,7 @@
       </div>
     </section>
 
-    <!-- Säulen-Werkstatt (Teil 2 und 3, Stationen mit zeige: "saeulen"). Gefüllt von saeulenZeigen(). -->
+    <!-- Säulen-Werkstatt (Etappe "Fair machen", Stationen mit zeige: "saeulen"). Gefüllt von saeulenZeigen(). -->
     <section id="saeulen-buehne" class="saeulen-buehne" aria-label="Säulen-Werkstatt">
       <div class="saeulen-leiste">
         <div class="seg" id="saeulen-modusgruppe" role="group" aria-label="Was möchtest du tun?" hidden>
@@ -1314,6 +1314,45 @@
       return werte.length ? (Math.min(...werte) + Math.max(...werte)) / 2 : null;
     }
 
+    // Was hat ein Kind geschätzt? "richtig", "hoechster", "haeufigster", "niedrigster", "mitte" (zwischen kleinstem
+    // und größtem Wert), "falscheAnzahl" (Summe durch ein Kind mehr oder weniger geteilt, gerundet), sonst "andere".
+    // null bei leerer Liste oder ungültiger Zahl. Die Reihenfolge der Prüfung ist festgelegt: Ist eine Zahl
+    // mehreres zugleich (z. B. höchster und häufigster Wert), gewinnt die erste Art.
+    function schaetzArt(werte, zahl) {
+      if (!werte.length || typeof zahl !== "number" || Number.isNaN(zahl)) return null;
+      if (zahl === ausgleichswert(werte)) return "richtig";
+      if (zahl === Math.max(...werte)) return "hoechster";
+      if (zahl === haeufigsterWert(werte)) return "haeufigster";
+      if (zahl === Math.min(...werte)) return "niedrigster";
+      if (zahl === mitteMinMax(werte)) return "mitte";
+      const s = summe(werte), n = werte.length;
+      // Falsche Anzahl: Summe durch ein Kind weniger oder mehr geteilt, auf ganze Zahlen gerundet (wie Kinder es täten)
+      if ((n > 1 && zahl === Math.round(s / (n - 1))) || zahl === Math.round(s / (n + 1))) return "falscheAnzahl";
+      return "andere";
+    }
+
+    // Vier Antwortzahlen zum Schätzen, aufsteigend: richtig, höchster und niedrigster Wert sind immer dabei,
+    // dazu Zahlen für typische Fehler (falsche Anzahl, häufigster Wert, Mitte) und sonst Zahlen nahe am Ausgleichswert.
+    // Nur ganze Zahlen von 0 bis MAX_ML. Gibt [] zurück, wenn der Ausgleichswert nicht ganzzahlig ist oder die Liste leer ist.
+    function schaetzOptionen(werte) {
+      const a = ausgleichswert(werte);
+      if (!werte.length || !Number.isInteger(a)) return [];
+      const o = [a];
+      const dazu = (x) => {
+        if (o.length < 4 && Number.isInteger(x) && x >= 0 && x <= MAX_ML && !o.includes(x)) o.push(x);
+      };
+      dazu(Math.max(...werte));
+      dazu(Math.min(...werte));
+      const s = summe(werte), n = werte.length;
+      if (n > 1) dazu(Math.round(s / (n - 1)));
+      dazu(Math.round(s / (n + 1)));
+      const h = haeufigsterWert(werte);
+      if (h !== null) dazu(h);
+      dazu(mitteMinMax(werte));
+      for (const d of [-2, 2, -1, 1, -3, 3]) dazu(a + d);
+      return o.sort((x, y) => x - y);
+    }
+
     // Etappen der Lernpfad-Geschichte (Leiste oben, Ablaufplan docs/ablaufplan-umbau-aufgabe1.md).
     // Die Leiste zeigt nur bei der aktuellen Etappe Symbol und Namen, sonst nur das Symbol (Name im aria-label).
     // Die Reihenfolge hier ist die Reihenfolge der Geschichte.
@@ -1345,7 +1384,7 @@
                     nimmWasser, gibWasser, runde, kindDazuAnfaenger, kindWegAnfaenger, summeSichtbar,
                     waageNeigung, umgiessen, stapleUm, alleGleich, siegerTeam, summeTaeuscht,
                     TEAMS, haeufigsterWert, mitteMinMax, ETAPPEN, etappenStatus, sichtbareEtappen,
-                    wertNachRegel, siegerNachRegel };
+                    wertNachRegel, siegerNachRegel, schaetzArt, schaetzOptionen };
     /* LOGIC-END */
 
     // Start-Presets angepasst, damit die Summen glatt durch die Kinder-Anzahl teilbar sind!
@@ -1860,7 +1899,8 @@
     // im LOGIC-Block). Ohne Angabe läuft sie mit ZORRO (Summe 60, Ausgleichswert 12), bis der Umbau
     // nach dem Heft die Stationen auf Unicorns und Mathe-Asse umstellt (docs/ablaufplan-umbau-aufgabe1.md).
     const LP_SAEULEN_TEAM_STANDARD = "z";
-    const LP_SCHAETZUNGEN = ["9", "12", "13", "15"]; // Antwortmöglichkeiten der Schätzung (Station Schätzen, Team ZORRO)
+    // Die Schätzung gilt für dieses Team; die Antwortzahlen kommen aus schaetzOptionen (LOGIC-Block).
+    const LP_SCHAETZ_TEAM = "u";
     // Aktuelle Säulenhöhen (Kästchen) für jedes Team getrennt, damit sich die Teams nicht überschreiben
     function lpSaeulenStartAlle() {
       const alle = {};
@@ -2112,12 +2152,80 @@
           : lpAntworten.zusammen === undefined ? "Wähle zuerst eine Antwort." : "Probiere es noch einmal."
       },
       {
+        // Zwischenseite: Ab hier mit den Teams. Die Kinder finden den Ausgleichswert selbst (Heft 1b und 1c).
+        etappe: "fair",
+        zeige: "keins",
+        titel: "Jetzt die Teams",
+        pause: true,
+        summe: "ja",
+        auftrag: () => "",
+        inhalt: () => `
+          <p>Jetzt kommen die <strong>Teams</strong>.</p>
+          <p class="lp-erklaerung">Erst schätzt du. Dann stapelst du um und findest den Wert selbst.</p>`,
+        sperre: () => null
+      },
+      {
+        // Vorhersage mit den Unicorns. Säulen nur ansehen. Jede Antwort darf weiter und bekommt eine neutrale
+        // Rückmeldung (bestätigt nicht, ob sie stimmt); die Auswertung steht nach dem Umstapeln.
+        etappe: "fair",
+        zeige: "saeulen",
+        team: LP_SCHAETZ_TEAM,
+        titel: "Schätzen",
+        summe: "tipp",
+        tipps: [`Zähle alle Kästchen der ${TEAMS[LP_SCHAETZ_TEAM].name} zusammen.`,
+                "Der Zähler zeigt jetzt, wie viele Kästchen es zusammen sind. Wie viele Kinder sind es?"],
+        auftrag: () => `Das sind die ${TEAMS[LP_SCHAETZ_TEAM].name} ${TEAMS[LP_SCHAETZ_TEAM].symbol}. Wie hoch werden die Säulen, wenn <strong>alle gleich hoch</strong> sind?`,
+        // Keine Rückmeldung (leere Liste): Sie würde nur die markierte Antwort wiederholen und kostet im Hochformat Platz
+        inhalt: () => lpVermutung("schaetzung", schaetzOptionen(TEAMS[LP_SCHAETZ_TEAM].start).map(String), []),
+        sperre: () => lpAntworten.schaetzung === undefined ? "Wähle zuerst eine Antwort." : null
+      },
+      {
+        // Selbst machen: Kästchen umstapeln (Tippen, Tippen), erst die Unicorns, dann die Mathe-Asse (Heft 1c).
+        etappe: "fair",
+        zeige: "saeulen",
+        interaktiv: true,
+        team: "u",
+        titel: "Selbst umstapeln",
+        summe: "tipp",
+        tipps: ["Such einen Wert zwischen den hohen und den niedrigen Säulen.",
+                "Nimm das oberste Kästchen der höchsten Säule und leg es auf die niedrigste. Wiederhole das.",
+                "Verteile die Kästchen gerecht auf alle Kinder. Der Zähler hilft dir.",
+                "In der Ansicht „Säulen“ zeigt eine gestrichelte Linie die Höhe, die am Ende alle Säulen haben."],
+        auftrag: () => `Stapel die Kästchen der ${TEAMS.u.name} um, bis <strong>alle Säulen gleich hoch</strong> sind.`,
+        inhalt: () => "",
+        sperre: () => alleGleich(lpSaeulenIst()) ? null : "Stapel weiter, bis alle Säulen gleich hoch sind."
+      },
+      {
+        etappe: "fair",
+        zeige: "saeulen",
+        interaktiv: true,
+        team: "m",
+        titel: "Jetzt die Mathe-Asse",
+        summe: "tipp",
+        tipps: ["Mach es genauso wie bei den Unicorns: Such einen Wert zwischen den hohen und den niedrigen Säulen.",
+                "Nimm das oberste Kästchen der höchsten Säule und leg es auf die niedrigste. Wiederhole das.",
+                "Verteile die Kästchen gerecht auf alle Kinder. Der Zähler hilft dir.",
+                "In der Ansicht „Säulen“ zeigt eine gestrichelte Linie die Höhe, die am Ende alle Säulen haben."],
+        auftrag: () => `Jetzt die ${TEAMS.m.name} ${TEAMS.m.symbol}. Stapel <strong>genauso</strong> um, bis alle Säulen gleich hoch sind.`,
+        inhalt: () => "",
+        sperre: () => alleGleich(lpSaeulenIst()) ? null : "Stapel weiter, bis alle Säulen gleich hoch sind."
+      },
+      {
+        // Kontrolle: Der Knopf rechnet exakt aus und zeigt Becher mit dem Ausgleichswert. Steht erst nach dem
+        // eigenen Umstapeln, sonst würde er die Werte verraten. Die Becher starten wieder mit den Heft-Werten.
         etappe: "fair",
         zeige: "teams",
-        titel: "Gerecht verteilen",
-        auftrag: () => "Tippe auf <strong>„Mathematisch exakt ausgleichen“</strong>.",
+        startwerte: true,
+        titel: "Stimmt dein Ergebnis?",
+        auftrag: () => "Kontrolliere dein Ergebnis. Tippe auf <strong>„Mathematisch exakt ausgleichen“</strong>.",
         summe: "nein",
-        inhalt: () => `<div class="button-row"><button class="lp-knopf warning" onclick="equalizeAll()">Mathematisch exakt ausgleichen</button></div>`,
+        inhalt: () => `<div class="button-row"><button class="lp-knopf warning" onclick="lpKontrolle()">Mathematisch exakt ausgleichen</button></div>`
+          + (istAusgeglichen(data.u.values) && istAusgeglichen(data.m.values) ? `
+          <div class="lp-erklaerung">
+            Du hast bei den ${TEAMS.u.name} <strong>${lpSaeulenTeams.u[0]} ml</strong> gefunden und bei den ${TEAMS.m.name} <strong>${lpSaeulenTeams.m[0]} ml</strong>.
+            Die exakte Rechnung ergibt ${ausgleichswert(data.u.values)} ml und ${ausgleichswert(data.m.values)} ml.
+            ${lpSaeulenTeams.u[0] === ausgleichswert(data.u.values) && lpSaeulenTeams.m[0] === ausgleichswert(data.m.values) ? "Stimmt!" : ""}
+          </div>` : ""),
         sperre: () => (istAusgeglichen(data.u.values) && istAusgeglichen(data.m.values))
           ? null : "Tippe zuerst auf „Mathematisch exakt ausgleichen“."
       },
@@ -2140,51 +2248,6 @@
           </div>` : ""),
         sperre: () => lpAntworten.gleich === 0 ? null
           : lpAntworten.gleich === undefined ? "Wähle zuerst eine Antwort." : "Probiere es noch einmal."
-      },
-      {
-        etappe: "fair",
-        zeige: "keins",
-        titel: "Weiter geht's: erst schätzen",
-        pause: true,
-        summe: "ja",
-        auftrag: () => "",
-        inhalt: () => `
-          <p>Das Wasser wurde nur <strong>umverteilt</strong>. Nichts ging verloren. Jedes Kind bekommt den Ausgleichswert.</p>
-          <p class="lp-erklaerung">Als Nächstes schätzt du, bevor du rechnest.</p>`,
-        sperre: () => null
-      },
-      {
-        // Teil 2: Vorhersage. Säulen nur ansehen, die Schätzung wird in Teil 3 geprüft.
-        etappe: "fair",
-        zeige: "saeulen",
-        titel: "Schätzen",
-        summe: "tipp",
-        tipps: ["Zähle alle Kästchen von ZORRO zusammen.",
-                "Unter den Säulen steht jetzt, wie viele Kästchen es zusammen sind. Wie viele Kinder sind es?"],
-        geloest: () => lpAntworten.schaetzung === 1,
-        auftrag: () => "Das ist Team ZORRO 🦊. Wie hoch werden die Säulen, wenn <strong>alle gleich hoch</strong> sind?",
-        inhalt: () => lpFrage("schaetzung", LP_SCHAETZUNGEN, 1,
-          "Gute Schätzung! Prüfe sie gleich selbst.",
-          { 0: "9 kommt am häufigsten vor. Ob das reicht? Probiere es gleich aus.",
-            2: "13 liegt in der Mitte zwischen 9 und 17. Das kann passen, muss aber nicht. Prüfe es gleich.",
-            3: "Kann es sein, dass du durch 4 geteilt hast? ZORRO hat 5 Kinder." }),
-        // Es ist eine Schätzung: jede gewählte Antwort erlaubt „Weiter“ (geprüft wird in Teil 3)
-        sperre: () => lpAntworten.schaetzung === undefined ? "Wähle zuerst eine Antwort." : null
-      },
-      {
-        // Teil 3: Selbst machen. Kästchen umstapeln (Tippen, Tippen).
-        etappe: "fair",
-        zeige: "saeulen",
-        interaktiv: true,
-        titel: "Selbst umstapeln",
-        summe: "tipp",
-        tipps: ["Such einen Wert zwischen den hohen und den niedrigen Säulen.",
-                "Nimm das oberste Kästchen der höchsten Säule und leg es auf die niedrigste. Wiederhole das.",
-                "Verteile die Kästchen gerecht auf alle Kinder. Der Zähler hilft dir.",
-                "Die gestrichelte Linie zeigt die Höhe, die am Ende alle Säulen haben."],
-        auftrag: () => "Stapel die Kästchen um, bis <strong>alle Säulen gleich hoch</strong> sind.",
-        inhalt: () => "",
-        sperre: () => alleGleich(lpSaeulenIst()) ? null : "Stapel weiter, bis alle Säulen gleich hoch sind."
       },
       {
         // Teil 3: Sieger-Vergleich (Heft 1d). Die Becher sind bewusst ausgeblendet, sonst stünde die
@@ -2273,7 +2336,8 @@
       const knoepfe = optionen.map((o, i) =>
         `<button class="lp-option" aria-pressed="${gewaehlt === i}" onclick="lpAntworte('${schluessel}', ${i})">${gewaehlt === i ? "● " : "○ "}${o}</button>`
       ).join("");
-      const rueck = gewaehlt === undefined ? "" : `<p class="lp-rueckmeldung vermutung">${rueckmeldungen[gewaehlt]}</p>`;
+      // Ohne Text (leere Liste) gibt es keine Rückmeldung: Die markierte Antwort sagt schon alles
+      const rueck = gewaehlt === undefined || !rueckmeldungen[gewaehlt] ? "" : `<p class="lp-rueckmeldung vermutung">${rueckmeldungen[gewaehlt]}</p>`;
       return `<div class="lp-optionen">${knoepfe}</div><div aria-live="polite">${rueck}</div>`;
     }
 
@@ -2314,13 +2378,13 @@
       lpAktualisieren();
     }
 
-    // ===== Säulen-Werkstatt (Teil 2 und 3) =====
+    // ===== Säulen-Werkstatt (Etappe "Fair machen") =====
     const SAEULEN_START_MELDUNG = "Tippe auf eine Säule. Dann nimmst du ihr oberstes Kästchen hoch.";
 
     // Die geschätzte Zahl des Kindes (oder null, wenn noch nichts gewählt)
     function lpSchaetzung() {
       const i = lpAntworten.schaetzung;
-      return i === undefined ? null : Number(LP_SCHAETZUNGEN[i]);
+      return i === undefined ? null : schaetzOptionen(TEAMS[LP_SCHAETZ_TEAM].start)[i];
     }
 
     // Alles zurück auf Anfang (Lernpfad-Start)
@@ -2415,12 +2479,14 @@
           : "Diese zwei sind nicht gleich hoch.";
       }
 
-      // Zähler (Spoiler-Regel): Schätzen = nach Tipp 2 oder richtiger Schätzung, Umstapeln = ab Tipp 3
+      // Zähler (Spoiler-Regel): Schätzen = erst nach dem letzten Tipp, Umstapeln = ab Tipp 3
       // Bewusste Ausnahme von summeSichtbar: Im freigegebenen Säulen-Entwurf (vorlage/entwurf-saeulen.html)
       // zeigen Tipp 3 den Zähler und Tipp 4 die Ausgleichslinie; der Zähler ist die Hilfe "alles zusammenzählen".
       // Beim Abschluss (fertig) nennt die Meldung die Summe schon, der Zähler würde doppelt Platz brauchen
+      // Schätzen: Der Zähler erscheint nur nach dem letzten Tipp, nicht schon bei richtiger Schätzung
+      // (sonst würde sein Auftauchen verraten, dass die Schätzung stimmt).
       const zeigeZaehler = aktiv ? (tipps >= 3 && !fertig)
-        : summeSichtbar(st.summe, tipps, (st.tipps || []).length, lpSchaetzung() === ausgleichswert(werte));
+        : summeSichtbar(st.summe, tipps, (st.tipps || []).length, false);
       el("saeulen-zaehler").hidden = !zeigeZaehler;
       el("saeulen-zaehler").textContent = `Kästchen zusammen: ${summe(werte)} · Kinder: ${werte.length}`;
 
@@ -2430,13 +2496,16 @@
         // Schluss-Rückmeldung in zwei Zeilen (nur Zahlen aus der Rechnung, kein Kindertext)
         const wert = ausgleichswert(werte);
         // Die Schätzung gilt nur für das Team der Station "Schätzen", nicht für andere Teams
-        const schaetzTeam = (LP_STATIONEN.find((s) => s.titel === "Schätzen") || {}).team || LP_SAEULEN_TEAM_STANDARD;
-        const schaetz = lpTeamKey() === schaetzTeam ? lpSchaetzung() : null;
-        const zeile1 = schaetz === null ? ""
-          : schaetz === wert ? `Du hattest ${schaetz} geschätzt. Stimmt!`
-          : schaetz === haeufigsterWert(team.start) ? `Du hattest ${schaetz} geschätzt, den häufigsten Wert. Gerecht verteilt sind es ${wert}.`
-          : schaetz === mitteMinMax(team.start) ? `Du hattest ${schaetz} geschätzt, die Mitte. Gerecht verteilt sind es ${wert}.`
-          : `Du hattest ${schaetz} geschätzt. Bei ${werte.length} Kindern sind es ${wert}.`;
+        const schaetz = lpTeamKey() === LP_SCHAETZ_TEAM ? lpSchaetzung() : null;
+        const art = schaetz === null ? null : schaetzArt(team.start, schaetz);
+        const zeile1 = art === null ? ""
+          : art === "richtig" ? `Du hattest ${schaetz} geschätzt. Stimmt!`
+          : art === "hoechster" ? `Du hattest ${schaetz} geschätzt, den höchsten Wert. Gerecht verteilt sind es ${wert}.`
+          : art === "niedrigster" ? `Du hattest ${schaetz} geschätzt, den niedrigsten Wert. Gerecht verteilt sind es ${wert}.`
+          : art === "haeufigster" ? `Du hattest ${schaetz} geschätzt, den häufigsten Wert. Gerecht verteilt sind es ${wert}.`
+          : art === "mitte" ? `Du hattest ${schaetz} geschätzt, die Mitte. Gerecht verteilt sind es ${wert}.`
+          : art === "falscheAnzahl" ? `Du hattest ${schaetz} geschätzt. Es sind aber ${werte.length} Kinder. Gerecht verteilt sind es ${wert}.`
+          : `Du hattest ${schaetz} geschätzt. Gut, dass du geschätzt hast. Gerecht verteilt sind es ${wert}.`;
         const zeile2 = `${summe(werte)} Kästchen, ${werte.length} Kinder: ${summe(werte)} geteilt durch ${werte.length} ist ${wert}.`;
         el("saeulen-meldung").innerHTML = (zeile1 ? zeile1 + "<br>" : "") + zeile2;
         return;
@@ -2551,9 +2620,6 @@
 
     function lpZeigen() {
       const st = LP_STATIONEN[lpSchritt];
-      // Stationen mit "startwerte" zeigen die Heft-Werte, auch wenn die Becher schon ausgeglichen wurden (Zurück-Taste)
-      if (st.startwerte && (JSON.stringify(data.u.values) !== JSON.stringify(TEAMS.u.start)
-          || JSON.stringify(data.m.values) !== JSON.stringify(TEAMS.m.start))) loadPreset(1);
       document.body.classList.toggle("lp-pause", !!st.pause);
       document.body.setAttribute("data-lp-etappe", st.etappe); // für Regeln, die nur in bestimmten Etappen gelten
       // Was zeigt die Station: Waage, Teams oder nichts
@@ -2613,9 +2679,25 @@
       const ziel = lpSchritt + richtung;
       if (ziel < 0 || ziel >= LP_STATIONEN.length) return;
       lpSchritt = ziel;
+      lpStartwerteSichern();
       lpSaeulenAnsichtReset(); // Hand leer, Säulen-Ansicht (Säulenhöhen bleiben)
       lpZeigen();
       window.scrollTo(0, 0);
+    }
+
+    // Stationen mit "startwerte" zeigen beim Betreten die Heft-Werte, auch wenn die Becher schon ausgeglichen
+    // wurden (Zurück-Taste). Nur beim Betreten, nicht bei jedem Neuzeichnen: Auf der Kontroll-Station
+    // verändert das Kind die Becher selbst.
+    function lpStartwerteSichern() {
+      const st = LP_STATIONEN[lpSchritt];
+      if (st.startwerte && (JSON.stringify(data.u.values) !== JSON.stringify(TEAMS.u.start)
+          || JSON.stringify(data.m.values) !== JSON.stringify(TEAMS.m.start))) loadPreset(1);
+    }
+
+    // Kontroll-Station: exakt ausgleichen und die Rückmeldung neu zeichnen
+    function lpKontrolle() {
+      equalizeAll();
+      lpZeigen();
     }
 
     function modusWaehlen(neu) {

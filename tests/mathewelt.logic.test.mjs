@@ -232,6 +232,83 @@ if (L) {
       });
     });
 
+    // Schätzstation: Antwortzahlen und Art der Schätzung (aus den Teamwerten, nicht fest verdrahtet)
+    describe("schaetzOptionen und schaetzArt", () => {
+      const u = [15, 17, 12, 20], m = [13, 15, 15, 14, 18], z = [14, 9, 17, 11, 9];
+      const alleTeams = { u, m, z };
+      it("Unicorns: [12, 13, 16, 20] (13 = 64 durch 5 statt durch 4 geteilt, gerundet)", () => {
+        assert.deepEqual(L.schaetzOptionen(u), [12, 13, 16, 20]);
+      });
+      it("Mathe-Asse: [13, 15, 18, 19] (19 = 75 durch 4 statt durch 5 geteilt, gerundet)", () => {
+        assert.deepEqual(L.schaetzOptionen(m), [13, 15, 18, 19]);
+      });
+      it("Unicorns: die richtige Zahl ist auch die Mitte, aber ein Ablenker mit falscher Anzahl ist dabei", () => {
+        const o = L.schaetzOptionen(u);
+        assert.ok(o.some((x) => L.schaetzArt(u, x) === "falscheAnzahl"));
+      });
+      it("ZORRO: enthält 12, 17, 9 und die Zahl für die falsche Anzahl (15)", () => {
+        const o = L.schaetzOptionen(z);
+        for (const x of [12, 17, 9, 15]) assert.ok(o.includes(x), `fehlt ${x}`);
+        assert.equal(o.length, 4);
+      });
+      it("jedes Team: genau 4 verschiedene ganze Zahlen, aufsteigend, 0 bis 20", () => {
+        for (const [k, w] of Object.entries(alleTeams)) {
+          const o = L.schaetzOptionen(w);
+          assert.equal(o.length, 4, k);
+          assert.equal(new Set(o).size, 4, k);
+          assert.deepEqual(o, [...o].sort((a, b) => a - b), k);
+          assert.ok(o.every((x) => Number.isInteger(x) && x >= 0 && x <= L.MAX_ML), k);
+        }
+      });
+      it("jedes Team: richtige Zahl, höchster und niedrigster Wert sind dabei", () => {
+        for (const [k, w] of Object.entries(alleTeams)) {
+          const o = L.schaetzOptionen(w);
+          for (const x of [L.ausgleichswert(w), Math.max(...w), Math.min(...w)]) assert.ok(o.includes(x), `${k}: ${x}`);
+        }
+      });
+      it("nicht ganzzahliger Ausgleichswert und leere Liste geben []", () => {
+        assert.deepEqual(L.schaetzOptionen([1, 2]), []);
+        assert.deepEqual(L.schaetzOptionen([]), []);
+      });
+      it("Eingabe wird nicht verändert", () => {
+        const w = [15, 17, 12, 20];
+        L.schaetzOptionen(w);
+        assert.deepEqual(w, [15, 17, 12, 20]);
+      });
+      it("Art: Unicorns 16 richtig, 20 höchster, 12 niedrigster, 13 falsche Anzahl (64 : 5 gerundet), 14 andere", () => {
+        assert.equal(L.schaetzArt(u, 16), "richtig");
+        assert.equal(L.schaetzArt(u, 20), "hoechster");
+        assert.equal(L.schaetzArt(u, 12), "niedrigster");
+        assert.equal(L.schaetzArt(u, 13), "falscheAnzahl");
+        assert.equal(L.schaetzArt(u, 14), "andere");
+      });
+      it("Art: Mathe-Asse 19 ist falsche Anzahl (75 : 4 gerundet)", () => {
+        assert.equal(L.schaetzArt(m, 19), "falscheAnzahl");
+      });
+      it("Art: Mathe-Asse 15 richtig, auch wenn es der häufigste Wert ist; 18 höchster; 13 niedrigster", () => {
+        assert.equal(L.schaetzArt(m, 15), "richtig");
+        assert.equal(L.schaetzArt(m, 18), "hoechster");
+        assert.equal(L.schaetzArt(m, 13), "niedrigster");
+      });
+      it("Art: ZORRO 12 richtig, 9 häufigster, 13 Mitte, 15 falsche Anzahl, 17 höchster", () => {
+        assert.equal(L.schaetzArt(z, 12), "richtig");
+        assert.equal(L.schaetzArt(z, 9), "haeufigster");
+        assert.equal(L.schaetzArt(z, 13), "mitte");
+        assert.equal(L.schaetzArt(z, 15), "falscheAnzahl");
+        assert.equal(L.schaetzArt(z, 17), "hoechster");
+      });
+      it("Art: Zahl und leere Liste ungültig gibt null", () => {
+        assert.equal(L.schaetzArt([], 5), null);
+        assert.equal(L.schaetzArt(u, null), null);
+        assert.equal(L.schaetzArt(u, undefined), null);
+      });
+      it("jede Antwort aus schaetzOptionen hat eine Art (kein null)", () => {
+        for (const [k, w] of Object.entries(alleTeams)) {
+          for (const x of L.schaetzOptionen(w)) assert.notEqual(L.schaetzArt(w, x), null, `${k}: ${x}`);
+        }
+      });
+    });
+
     // Teamdaten aus dem Heft (Wettbewerb 1, Wasser). ZORRO hat hier ausgedachte Wasserwerte.
     describe("TEAMS", () => {
       it("kennt u, m und z", () => {

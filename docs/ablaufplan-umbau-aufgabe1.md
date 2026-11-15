@@ -88,6 +88,19 @@ Anzeige oben: eine **Etappenleiste mit Symbolen** statt „Teil 1, 2, 3". Wettbe
   - Beim Willkommensfenster lohnt ein Blick, ob hinter ihm das Wort „Ausgleichswert“ im Kopf-Text durchscheint (nicht geprüft).
 - **Kontrast:** Der „gewinnt“-Text nutzt jetzt `--primaer-dunkel`, der Hover-Schleier ist bei den Regel-Knöpfen aus (sonst 4,41 zu 1).
 
+## Stand Schritt 5 (15.11.2026)
+- Erledigt: `schaetzArt` und `schaetzOptionen` im LOGIC-Block mit Tests (165 grün). Die Etappe „Fair machen“ läuft jetzt so: Waage (zwei Becher) → Neues Wort → „Jetzt die Teams“ (Zwischenseite) → Schätzen mit den **Unicorns** → Umstapeln Unicorns → Umstapeln Mathe-Asse → „Stimmt dein Ergebnis?“ (Knopf „exakt ausgleichen“, Vergleich mit den selbst gefundenen Werten) → „Was ist gleich geblieben?“. ZORRO ist aus dem Lernpfad raus und liegt in `TEAMS` für Wettbewerb 2.
+- Die Kinder finden 16 und 15 jetzt selbst. Die Werte stehen erst nach dem eigenen Umstapeln im Lernpfad (am sichtbaren Text jeder Station nachgeprüft).
+- **Abweichungen vom Plan, begründet:**
+  - Die Schätzung bekommt keine sofortige Rückmeldung („Gute Schätzung!“), auch keine Textzeile. Das Auftauchen einer Bestätigung hätte die richtige Zahl verraten, und im Hochformat fehlten 26 px. Die Auswertung kommt nach dem Umstapeln („Du hattest 20 geschätzt, den höchsten Wert.“).
+  - Der Zähler erscheint beim Schätzen nur nach dem letzten Tipp, nicht schon bei richtiger Schätzung.
+  - Das Zurücksetzen der Becher auf die Heft-Werte passiert nur noch beim Betreten einer Station (`lpStartwerteSichern`), nicht bei jedem Neuzeichnen. Sonst hätte die Kontroll-Station ihr Ergebnis nie zeigen können.
+- **Offen für spätere Schritte:**
+  - Brücke zur Rechnung (LZ2): Nur in der Schluss-Meldung („64 geteilt durch 4 ist 16“), das Kind rechnet nicht selbst. Eigene Station in der Etappe „Neues Wort“ (Schritt 6).
+  - „Durchschnitt ≠ Mitte“ (LZ6): Bei den Unicorns ist die Mitte von 12 und 20 gleich 16, deshalb kommen „Mitte“ und „häufigster Wert“ beim Schätzen nicht als Antwort vor. Bei den Mathe-Asse (Mitte 15,5, Ausgleichswert 15) lässt sich der Unterschied zeigen, in den Aufgaben 5 und 6.
+  - Im Hochformat (768×1024) läuft die Station „Schätzen“ mit beiden Tipps und Zähler um etwa 50 px über die Fußleiste, alle anderen Zustände passen. Beim iPad-Test ansehen.
+  - Mathe-Asse schätzen nicht noch einmal (Heft sagt „genauso vorgehen“). Eine kleine Ja/Nein-Frage „mehr oder weniger als bei den Unicorns?“ wäre ein Ausbau.
+
 ## Reihenfolge und Arbeitsweise
 - Jeder Schritt: Test zuerst (rot), dann bauen (grün), `npm test` mit Anzahl nennen, ein Thema pro Commit auf Deutsch.
 - Plan Mode bei allem über etwa 30 Zeilen Änderung (Schritte 2 bis 8). `entwickler` und `gui-designer` **nie gleichzeitig** an `index.html`.
