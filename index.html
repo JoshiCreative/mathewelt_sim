@@ -821,6 +821,15 @@
     .uebung-tipp-knopf { background: var(--holz); color: var(--text); }
     .uebung-tipp-knopf:disabled { background: var(--flaeche); color: var(--text-leise); cursor: default; }
 
+    /* Spiel "Goldtaler-Tiefen": Anzeige (Ebene, Goldtaler) und Becher mit ml-Zahlen */
+    .spiel-hud { margin: 4px 0 8px 0; font-weight: 800; }
+    .spiel-reihe { display: flex; gap: 10px; align-items: flex-end; justify-content: center; flex-wrap: wrap; margin: 6px 0; }
+    .spiel-becher { display: flex; flex-direction: column; align-items: center; font-weight: 700; font-size: 0.9rem; }
+    .spiel-glas { position: relative; width: 40px; height: 84px; border: 3px solid var(--kontur); border-top: none; border-radius: 0 0 8px 8px; background: var(--card); overflow: hidden; }
+    .spiel-glas i { position: absolute; left: 0; right: 0; bottom: 0; background: var(--wasser); border-top: 3px solid var(--wasser-rand); }
+    .spiel-summe { margin: 4px 0; text-align: center; font-weight: 700; }
+    button.lp-option:disabled { opacity: 0.55; }
+
     /* Tor zum Freien Labor: Antwortfeld und Sätze zum Antippen */
     .lp-zugang-label { margin: 6px 0 4px 0; font-weight: 700; font-size: 0.95rem; }
     .lp-zugang-text { width: 100%; box-sizing: border-box; min-height: 64px; padding: 8px 10px; border: 3px solid var(--kontur); border-radius: 14px; background: var(--card); color: var(--text); font: inherit; font-size: 1.05rem; resize: vertical; }
@@ -1368,6 +1377,89 @@
       return werte.length ? (Math.min(...werte) + Math.max(...werte)) / 2 : null;
     }
 
+    // ===== Optionales Spiel "Goldtaler-Tiefen" (Idee: Dungeon-Spiel Term-Tiefen) =====
+    // Pro Runde ein Team von Bechern mit zufälligen Werten; das Kind findet den Ausgleichswert und bekommt einen Goldtaler.
+    // Vier Goldtaler öffnen die Treppe in die nächste Ebene. Alles reine Logik, nichts wird gespeichert.
+    const GOLD_FUER_TREPPE = 4;
+    const SPIEL_EBENEN = 3;
+    const SPIEL_STUFEN = {
+      leicht: { n: [3, 3], a: [4, 10] },
+      mittel: { n: [4, 5], a: [6, 14] },
+      schwer: { n: [5, 6], a: [5, 15] }
+    };
+
+    // Zufällige Becherwerte mit ganzzahligem Ausgleichswert: Start bei lauter gleichen Bechern, dann ein paar
+    // Verschiebungen (Summe bleibt). "schwer" hat immer einen leeren Becher. Nie alle gleich. Unbekannte Stufe = leicht.
+    // zufall: Funktion, die Zahlen von 0 (einschließlich) bis 1 (ausschließlich) liefert (für Tests mit festem Wert).
+    function spielRunde(stufe, zufall = Math.random) {
+      const cfg = SPIEL_STUFEN[stufe] || SPIEL_STUFEN.leicht;
+      const mitLeer = stufe === "schwer";
+      const ganz = (lo, hi) => lo + Math.floor(zufall() * (hi - lo + 1));
+      const n = ganz(cfg.n[0], cfg.n[1]);
+      const a = ganz(cfg.a[0], cfg.a[1]);
+      const w = Array(n).fill(a);
+      const start = mitLeer ? 1 : 0; // bei "schwer" bleibt Becher 0 leer
+      if (mitLeer) {
+        let rest = w[0];
+        w[0] = 0;
+        let i = 1;
+        for (let schutz = 0; rest > 0 && schutz < 1000; schutz++) {
+          if (w[i] < MAX_ML) { w[i]++; rest--; }
+          i = i % (n - 1) + 1;
+        }
+      }
+      const untergrenze = mitLeer ? 0 : 1; // sonst entstünde zufällig ein leerer Becher
+      const verschiebe = (von, nach, d) => {
+        if (von === nach || w[von] - d < untergrenze || w[nach] + d > MAX_ML) return false;
+        w[von] -= d; w[nach] += d;
+        return true;
+      };
+      let erfolge = 0;
+      for (let versuch = 0; erfolge < 3 && versuch < 200; versuch++) {
+        if (verschiebe(ganz(start, n - 1), ganz(start, n - 1), ganz(1, 5))) erfolge++;
+      }
+      if (istAusgeglichen(w)) verschiebe(start, start + 1, 1);
+      for (let i = n - 1; i > 0; i--) { // mischen
+        const j = ganz(0, i);
+        [w[i], w[j]] = [w[j], w[i]];
+      }
+      return w;
+    }
+
+    // Eine Aufgabe: Becherwerte, vier Antwortzahlen (aufsteigend) und die richtige Zahl
+    function spielAufgabe(stufe, zufall = Math.random) {
+      const werte = spielRunde(stufe, zufall);
+      return { werte, optionen: schaetzOptionen(werte), richtig: ausgleichswert(werte) };
+    }
+
+    // Tipp zum gemachten Fehler (art von schaetzArt). Nennt den Fehler, nie die Lösung.
+    function spielTipp(art, werte) {
+      switch (art) {
+        case "richtig": return "";
+        case "hoechster": return "Ein einzelner Becher zählt nicht allein. Wie hoch wären alle Becher, wenn das Wasser gleich verteilt wäre?";
+        case "niedrigster": return "Ein einzelner Becher zählt nicht allein. Das Wasser wird auf alle Becher verteilt.";
+        case "haeufigster": return "Der Wert, der am häufigsten vorkommt, ist nicht automatisch der gerechte. Verteile das ganze Wasser.";
+        case "mitte": return "Die Mitte zwischen dem höchsten und dem niedrigsten Becher passt nicht immer. Rechne mit allem Wasser.";
+        case "falscheAnzahl": return `Zähle die Becher noch einmal: Es sind ${werte.length}.`;
+        default: return "Zähle alles Wasser zusammen und verteile es auf alle Becher.";
+      }
+    }
+
+    // Spielstand {ebene, gold, treppe, fertig}: Eine richtige Antwort gibt einen Goldtaler, beim vierten erscheint die
+    // Treppe. Eine falsche Antwort ändert nichts (nichts geht verloren). Gibt immer ein neues Objekt zurück.
+    function spielAntwort(stand, richtig) {
+      if (!richtig || stand.treppe || stand.fertig) return { ...stand };
+      const gold = stand.gold + 1;
+      return { ...stand, gold, treppe: gold >= GOLD_FUER_TREPPE };
+    }
+
+    // Die Treppe nehmen: nächste Ebene mit 0 Goldtalern, nach der letzten Ebene ist das Spiel fertig.
+    function spielTreppe(stand) {
+      if (!stand.treppe || stand.fertig) return { ...stand };
+      if (stand.ebene >= SPIEL_EBENEN) return { ...stand, treppe: false, fertig: true };
+      return { ...stand, ebene: stand.ebene + 1, gold: 0, treppe: false };
+    }
+
     // ===== Zugang zum Freien Labor =====
     // Frage: "Was haben wir über den Ausgleichswert gelernt? Wie kann man ihn noch nennen?"
     // Antwort als Freitext/Diktat oder per Satzbausteine. Schlagwörter in Gruppen (Kleinbuchstaben, Wortstämme).
@@ -1512,7 +1604,8 @@
                     waageNeigung, umgiessen, stapleUm, alleGleich, siegerTeam, summeTaeuscht,
                     TEAMS, haeufigsterWert, mitteMinMax, ETAPPEN, etappenStatus, sichtbareEtappen,
                     wertNachRegel, siegerNachRegel, vermutungAuswertung, schaetzArt, schaetzOptionen,
-                    schaetzSchritt, uebungAuswertung, ZUGANG_SCHLAGWOERTER, ZUGANG_BAUSTEINE, pruefeZugang };
+                    schaetzSchritt, uebungAuswertung, ZUGANG_SCHLAGWOERTER, ZUGANG_BAUSTEINE, pruefeZugang,
+                    GOLD_FUER_TREPPE, SPIEL_EBENEN, spielRunde, spielAufgabe, spielTipp, spielAntwort, spielTreppe };
     /* LOGIC-END */
 
     // Start-Presets angepasst, damit die Summen glatt durch die Kinder-Anzahl teilbar sind!
@@ -2733,6 +2826,140 @@
       return `<div class="lp-optionen">${knoepfe}</div><div aria-live="polite">${rueckmeldung}</div>`;
     }
 
+    // ===== Optionales Spiel "Goldtaler-Tiefen" (Oberfläche) =====
+    // Startet auf der Seite "Geschafft ✓" und ist freiwillig. Zeigt seinen Inhalt anstelle der Station (lpZeigen ruft
+    // spielZeigen). Nichts wird gespeichert, kein Zeitdruck. Ein Goldtaler gibt es nur, wenn die erste Antwort stimmt.
+    let spiel = { aktiv: false, phase: "wahl", stufe: null, stand: null, aufgabe: null, versuche: 0, falsch: [], tipps: 0, meldung: "", meldungArt: "" };
+
+    function spielStarten() {
+      spiel = { aktiv: true, phase: "wahl", stufe: null, stand: null, aufgabe: null, versuche: 0, falsch: [], tipps: 0, meldung: "", meldungArt: "" };
+      lpZeigen();
+    }
+
+    function spielBeenden() {
+      spiel.aktiv = false;
+      lpZeigen();
+    }
+
+    function spielNeueAufgabe() {
+      spiel.aufgabe = spielAufgabe(spiel.stufe);
+      spiel.versuche = 0;
+      spiel.falsch = [];
+      spiel.tipps = 0;
+      spiel.meldung = "";
+      spiel.meldungArt = "";
+      spiel.phase = "runde";
+    }
+
+    function spielStufe(stufe) {
+      spiel.stufe = stufe;
+      spiel.stand = { ebene: 1, gold: 0, treppe: false, fertig: false };
+      spielNeueAufgabe();
+      lpZeigen();
+    }
+
+    function spielWaehle(zahl) {
+      if (spiel.phase !== "runde" || spiel.meldungArt === "richtig") return;
+      const art = schaetzArt(spiel.aufgabe.werte, zahl);
+      if (art === "richtig") {
+        const erste = spiel.versuche === 0;
+        spiel.stand = spielAntwort(spiel.stand, erste);
+        spiel.meldungArt = "richtig";
+        spiel.meldung = erste ? "Richtig! Ein Goldtaler für dich."
+          : "Richtig! Diesmal ohne Goldtaler. Bei der nächsten Aufgabe klappt es vielleicht gleich.";
+      } else {
+        spiel.versuche++;
+        spiel.falsch.push(zahl);
+        spiel.meldungArt = "falsch";
+        spiel.meldung = `Du hast ${zahl} gewählt. ${spielTipp(art, spiel.aufgabe.werte)}`;
+      }
+      lpZeigen();
+    }
+
+    // Gestufter Tipp (ein Tipp pro Tippen): erst zählen, dann die Summe, zuletzt die Lösung
+    let spielLetzterTipp = 0;
+    function spielTippZeigen() {
+      const jetzt = Date.now();
+      if (jetzt - spielLetzterTipp < 600) return;
+      spielLetzterTipp = jetzt;
+      spiel.tipps = Math.min(spiel.tipps + 1, 3);
+      lpZeigen();
+    }
+
+    function spielWeiter() {
+      if (spiel.stand.treppe) spiel.phase = "treppe";
+      else spielNeueAufgabe();
+      lpZeigen();
+    }
+
+    function spielTreppeNehmen() {
+      spiel.stand = spielTreppe(spiel.stand);
+      if (spiel.stand.fertig) spiel.phase = "ende";
+      else spielNeueAufgabe();
+      lpZeigen();
+    }
+
+    function spielHud() {
+      const st = spiel.stand;
+      const taler = Array.from({ length: GOLD_FUER_TREPPE }, (_, i) => (i < st.gold ? "🪙" : "⚪")).join("");
+      return `<p class="spiel-hud" role="status">Ebene ${st.ebene} von ${SPIEL_EBENEN} · Goldtaler: <span aria-hidden="true">${taler}</span> ${st.gold} von ${GOLD_FUER_TREPPE}</p>`;
+    }
+
+    function spielBecherHtml(werte, summeSichtbar) {
+      const glaeser = werte.map((w) => `<div class="spiel-becher"><div class="spiel-glas"><i style="height:${w / MAX_ML * 100}%"></i></div><span>${w} ml</span></div>`).join("");
+      return `<div class="spiel-reihe" role="img" aria-label="${werte.length} Becher mit ${werte.join(", ")} ml">${glaeser}</div>`
+        + (summeSichtbar ? `<p class="spiel-summe">Zusammen: ${summe(werte)} ml in ${werte.length} Bechern</p>` : "");
+    }
+
+    // Zeichnet das Spiel in den Lernpfad-Rahmen (Titel, Auftrag, Inhalt); wird am Ende von lpZeigen aufgerufen
+    function spielZeigen() {
+      const el = (id) => document.getElementById(id);
+      document.body.classList.add("lp-breit"); // volle Breite: Antworten nebeneinander, Tipps zweispaltig
+      el("lp-titel").textContent = "Goldtaler-Tiefen";
+      let auftrag = "", inhalt = "";
+      if (spiel.phase === "wahl") {
+        auftrag = "Sammle Goldtaler! Wähle deine Stufe.";
+        inhalt = `<p class="lp-erklaerung">Finde in jeder Runde den Ausgleichswert. Mit ${GOLD_FUER_TREPPE} Goldtalern kommst du eine Ebene tiefer. Das Spiel ist freiwillig.</p>
+          <div class="lp-optionen">
+            <button class="lp-option" onclick="spielStufe('leicht')">Leicht: 3 Becher</button>
+            <button class="lp-option" onclick="spielStufe('mittel')">Mittel: 4 bis 5 Becher</button>
+            <button class="lp-option" onclick="spielStufe('schwer')">Schwer: 5 bis 6 Becher, auch leere</button>
+          </div>`;
+      } else if (spiel.phase === "runde") {
+        const a = spiel.aufgabe;
+        const gefunden = spiel.meldungArt === "richtig";
+        auftrag = "Das Wasser wird gerecht auf alle Becher verteilt. <strong>Wie viel ml hat dann jeder Becher?</strong>";
+        const optionen = a.optionen.map((z) => {
+          const aus = gefunden || spiel.falsch.includes(z);
+          return `<button class="lp-option" ${aus ? "disabled" : ""} onclick="spielWaehle(${z})">${z} ml</button>`;
+        }).join("");
+        const tipps = [
+          "Zähle die Becher.",
+          `Zähle alles Wasser zusammen: ${summe(a.werte)} ml bei ${a.werte.length} Bechern.`,
+          `Teile ${summe(a.werte)} durch ${a.werte.length}. Das sind ${a.richtig} ml.`
+        ].slice(0, spiel.tipps).map((t, i) => `<p class="lp-tipp-text"><strong>Tipp ${i + 1}:</strong> ${t}</p>`).join("");
+        const tippKnopf = gefunden ? "" : (spiel.tipps >= 3
+          ? `<button class="lp-tipp" disabled>Keine Tipps mehr</button>` : `<button class="lp-tipp" onclick="spielTippZeigen()">💡 Tipp</button>`);
+        const meldung = spiel.meldung ? `<p class="lp-rueckmeldung ${gefunden ? "richtig" : "nochmal"}">${gefunden ? "✓" : "↻"} ${spiel.meldung}</p>` : "";
+        const weiter = gefunden ? `<div class="button-row"><button class="lp-knopf" onclick="spielWeiter()">${spiel.stand.treppe ? "Weiter zur Treppe" : "Nächste Aufgabe"} &rarr;</button></div>` : "";
+        inhalt = spielHud() + spielBecherHtml(a.werte, spiel.tipps >= 2 || gefunden)
+          + `<div class="lp-optionen">${optionen}</div><div aria-live="polite">${meldung}</div>${weiter}`
+          + (tipps || tippKnopf ? `<div class="lp-tipps" aria-live="polite"><div class="lp-tipp-liste">${tipps}</div>${tippKnopf}</div>` : "");
+      } else if (spiel.phase === "treppe") {
+        const letzte = spiel.stand.ebene >= SPIEL_EBENEN;
+        auftrag = `Du hast ${GOLD_FUER_TREPPE} Goldtaler! Die Treppe erscheint.`;
+        inhalt = spielHud() + `<div class="button-row"><button class="lp-knopf" onclick="spielTreppeNehmen()">${letzte ? "Treppe nehmen: Ziel!" : "Treppe nehmen: tiefer"} &rarr;</button></div>`;
+      } else {
+        auftrag = `Geschafft! Du bist durch alle ${SPIEL_EBENEN} Ebenen gekommen.`;
+        inhalt = `<p class="lp-erklaerung">Du hast ${SPIEL_EBENEN * GOLD_FUER_TREPPE} Goldtaler gesammelt. Jede Runde war anders.</p>
+          <div class="button-row"><button class="lp-knopf" onclick="spielStarten()">Nochmal spielen</button>
+          <button class="lp-knopf zweit" onclick="spielBeenden()">Zurück zum Lernpfad</button></div>`;
+      }
+      el("lp-auftrag-karte").hidden = false;
+      el("lp-auftrag").innerHTML = auftrag;
+      el("lp-inhalt").innerHTML = inhalt;
+    }
+
     // ===== Tor zum Freien Labor =====
     function htmlEscape(s) {
       return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -3147,6 +3374,7 @@
       document.getElementById("lp-inhalt").innerHTML = st.inhalt() + lpTippsHtml(st);
       if (st.zeige === "waage") waageZeigen();
       if (st.zeige === "saeulen") saeulenZeigen();
+      if (spiel.aktiv) spielZeigen(); // freiwilliges Spiel ersetzt den Inhalt der Seite "Geschafft"
       lpAktualisieren();
     }
 
@@ -3165,6 +3393,7 @@
     }
 
     function lpGehe(richtung) {
+      if (spiel.aktiv) { spielBeenden(); return; } // "Zurück" im Spiel führt zur Seite "Geschafft" zurück
       if (richtung > 0 && LP_STATIONEN[lpSchritt].sperre()) return;
       const ziel = lpSchritt + richtung;
       if (ziel < 0 || ziel >= LP_STATIONEN.length) return;
@@ -3226,6 +3455,7 @@
     function modusWaehlen(neu, behalten = false) {
       const uebungAn = neu === "labor" && uebungStartet;
       uebungStartet = false;
+      spiel.aktiv = false; // ein laufendes Spiel endet beim Moduswechsel
       document.getElementById("seitentitel").textContent = neu === "lernpfad" ? TITEL_LERNPFAD : TITEL_LABOR;
       document.body.classList.remove("willkommen-offen");
       uebung.aktiv = uebungAn; // früh setzen: stufeStarten wählt damit die Übungs-Startmengen

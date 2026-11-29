@@ -145,6 +145,13 @@ Anzeige oben: eine **Etappenleiste mit Symbolen** statt „Teil 1, 2, 3". Wettbe
 - **Noch offen für C (Spoiler-Prüfer):** Jede Runde startet mit denselben Übungs-Startmengen (Ausgleichswert 10), ab Runde 2 ist Schätzen nur Erinnern. Vorschlag: mehrere Startmengen-Sätze mit verschiedenem Ausgleichswert abwechseln.
 - **Offen:** Teilschritt C (Übung auf einem Tisch verfeinern). Die Meldung bei „Kind dazu/weg“ außerhalb der Übung nennt weiter den Ausgleichswert (freies Labor, bewusst so gelassen). Nicht am iPad geprüft.
 
+## Optionales Spiel „Goldtaler-Tiefen“ (29.11.2026, auf Joshs Wunsch)
+- Idee aus dem Dungeon-Spiel „Term-Tiefen“ (Klasse 7, Terme). Übernommen sind nur **Goldtaler und Ebenen**; Monster, Heiltrank, Zeitlimit, Charakterwahl und Autospeichern sind bewusst nicht dabei (Datenschutzregel, kein Zeitdruck).
+- **Platz im Tool (Korrektur von Josh, 29.11.2026):** Das Spiel gehört ans **Ende der gesamten Mathewelt**, also erst nach allen Aufgaben des Hefts. Der Lernpfad bleibt unverändert. Der Knopf auf „Geschafft ✓“ ist deshalb wieder entfernt; der Spielcode (`spielStarten()` usw.) ist fertig, aber noch nirgends verlinkt. Er wird erst am Schluss verknüpft.
+- Ablauf (nach Verlinkung am Ende): Start über einen freiwilligen Knopf. Drei Stufen (leicht 3 Becher, mittel 4 bis 5, schwer 5 bis 6 mit leerem Becher). Pro Runde zufällige Becher mit ganzzahligem Ausgleichswert, vier Antwortzahlen (`schaetzOptionen`), Tipp zum Fehler (`spielTipp`, `schaetzArt`), drei gestufte Tipps (Summe ab Tipp 2). Ein Goldtaler nur bei richtiger **erster** Antwort (gegen Durchraten), vier Goldtaler öffnen die Treppe, 3 Ebenen. „Zurück“ kehrt zu „Geschafft ✓“ zurück. Nichts wird gespeichert.
+- Logik im LOGIC-Block mit festem Zufall testbar (228 Tests grün). Arbeitstitel „Goldtaler-Tiefen“.
+- **Spätere Ausbauten (nicht gebaut):** Monster mit HP-Balken (Behauptung „Die größere Summe gewinnt“ widerlegen), Heiltrank mit Rückwärts-Aufgabe (Heft 2c, 4d), ausschaltbares Zeitlimit, Charakterwahl, mehr Ebenen. Noch nicht am iPad geprüft.
+
 ## Reihenfolge und Arbeitsweise
 - Jeder Schritt: Test zuerst (rot), dann bauen (grün), `npm test` mit Anzahl nennen, ein Thema pro Commit auf Deutsch.
 - Plan Mode bei allem über etwa 30 Zeilen Änderung (Schritte 2 bis 8). `entwickler` und `gui-designer` **nie gleichzeitig** an `index.html`.

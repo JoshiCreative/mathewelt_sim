@@ -232,6 +232,99 @@ if (L) {
       });
     });
 
+    // Optionales Spiel "Goldtaler-Tiefen": zufällige Runden, Tipps zum Fehler, Goldtaler und Ebenen
+    describe("Spiel: spielRunde, spielAufgabe, spielTipp, spielAntwort, spielTreppe", () => {
+      // fester Zufall (mulberry32) für reproduzierbare Tests
+      const zufall = (seed) => () => {
+        seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+        let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+      const bereich = { leicht: [3, 3], mittel: [4, 5], schwer: [5, 6] };
+      it("jede Runde: ganze Werte 0 bis 20, Summe durch Anzahl teilbar, nicht alle gleich, passende Anzahl", () => {
+        for (const stufe of ["leicht", "mittel", "schwer"]) {
+          for (let s = 1; s <= 200; s++) {
+            const w = L.spielRunde(stufe, zufall(s));
+            assert.ok(w.length >= bereich[stufe][0] && w.length <= bereich[stufe][1], `${stufe} ${s}: ${w.length} Becher`);
+            assert.ok(w.every((x) => Number.isInteger(x) && x >= 0 && x <= L.MAX_ML), `${stufe} ${s}: ${w}`);
+            assert.equal(L.summe(w) % w.length, 0, `${stufe} ${s}: ${w}`);
+            assert.equal(L.istAusgeglichen(w), false, `${stufe} ${s}: ${w}`);
+          }
+        }
+      });
+      it("schwer: immer mindestens ein leerer Becher (0 ml)", () => {
+        for (let s = 1; s <= 200; s++) assert.ok(L.spielRunde("schwer", zufall(s)).includes(0), `seed ${s}`);
+      });
+      it("leicht und mittel: kein leerer Becher", () => {
+        for (const stufe of ["leicht", "mittel"]) for (let s = 1; s <= 100; s++) assert.ok(!L.spielRunde(stufe, zufall(s)).includes(0), `${stufe} ${s}`);
+      });
+      it("verschiedene Zufallswerte geben verschiedene Runden (jedes Spiel anders)", () => {
+        const runden = new Set();
+        for (let s = 1; s <= 50; s++) runden.add(JSON.stringify(L.spielRunde("mittel", zufall(s))));
+        assert.ok(runden.size > 20);
+      });
+      it("unbekannte Stufe wird wie leicht behandelt, ohne Absturz", () => {
+        assert.equal(L.spielRunde("quatsch", zufall(1)).length, 3);
+        assert.equal(L.spielRunde(undefined, zufall(1)).length, 3);
+      });
+      it("spielAufgabe: vier Antworten, die richtige ist der Ausgleichswert und dabei", () => {
+        for (const stufe of ["leicht", "mittel", "schwer"]) {
+          for (let s = 1; s <= 100; s++) {
+            const a = L.spielAufgabe(stufe, zufall(s));
+            assert.equal(a.optionen.length, 4, `${stufe} ${s}`);
+            assert.ok(a.optionen.includes(a.richtig), `${stufe} ${s}`);
+            assert.equal(a.richtig, L.ausgleichswert(a.werte));
+          }
+        }
+      });
+      it("spielTipp: nennt den Fehler, verrät die Lösung nicht", () => {
+        const w = [15, 17, 12, 20];
+        assert.equal(L.spielTipp("richtig", w), "");
+        const hoechster = L.spielTipp("hoechster", w);
+        assert.match(hoechster, /einzelne|allein/i);
+        assert.match(L.spielTipp("falscheAnzahl", w), /4/);
+        for (const art of ["hoechster", "niedrigster", "haeufigster", "mitte", "falscheAnzahl", "andere"]) {
+          assert.ok(L.spielTipp(art, w).length > 10, art);
+          assert.doesNotMatch(L.spielTipp(art, w), /\b16\b/, `${art} verrät die Lösung`);
+        }
+      });
+      it("spielTipp: unbekannte Art und null geben einen allgemeinen Tipp, keinen Absturz", () => {
+        assert.ok(L.spielTipp(null, [1, 2]).length > 5);
+        assert.ok(L.spielTipp("quatsch", [1, 2]).length > 5);
+      });
+      it("spielAntwort: richtig gibt einen Goldtaler, falsch ändert nichts", () => {
+        const s0 = { ebene: 1, gold: 0, treppe: false, fertig: false };
+        assert.deepEqual(L.spielAntwort(s0, true), { ebene: 1, gold: 1, treppe: false, fertig: false });
+        assert.deepEqual(L.spielAntwort(s0, false), s0);
+      });
+      it("spielAntwort: beim vierten Goldtaler erscheint die Treppe", () => {
+        const s3 = { ebene: 1, gold: 3, treppe: false, fertig: false };
+        assert.deepEqual(L.spielAntwort(s3, true), { ebene: 1, gold: 4, treppe: true, fertig: false });
+      });
+      it("spielAntwort: eingabe wird nicht verändert; bei freier Treppe zählt eine Antwort nicht weiter", () => {
+        const s = { ebene: 1, gold: 4, treppe: true, fertig: false };
+        assert.deepEqual(L.spielAntwort(s, true), s);
+        const kopie = { ...s }; L.spielAntwort(s, true);
+        assert.deepEqual(s, kopie);
+      });
+      it("spielTreppe: nächste Ebene mit 0 Goldtalern", () => {
+        assert.deepEqual(L.spielTreppe({ ebene: 1, gold: 4, treppe: true, fertig: false }), { ebene: 2, gold: 0, treppe: false, fertig: false });
+      });
+      it("spielTreppe: nach der letzten Ebene ist das Spiel fertig", () => {
+        const r = L.spielTreppe({ ebene: L.SPIEL_EBENEN, gold: 4, treppe: true, fertig: false });
+        assert.equal(r.fertig, true);
+      });
+      it("spielTreppe: ohne freie Treppe passiert nichts", () => {
+        const s = { ebene: 1, gold: 2, treppe: false, fertig: false };
+        assert.deepEqual(L.spielTreppe(s), s);
+      });
+      it("Konstanten: 4 Goldtaler für die Treppe, 3 Ebenen", () => {
+        assert.equal(L.GOLD_FUER_TREPPE, 4);
+        assert.equal(L.SPIEL_EBENEN, 3);
+      });
+    });
+
     // Zugang zum Freien Labor: Antwort auf "Was haben wir über den Ausgleichswert gelernt? Wie kann man ihn noch nennen?"
     // Schlagwörter in vier Gruppen: gleich (gerecht, gleich viel), rechnung, proKind, name (Durchschnitt, Mittelwert).
     // Zugang bei mindestens zwei Bedeutungsgruppen UND einem Namen. Der Text bleibt im Speicher, nichts wird geschickt.
