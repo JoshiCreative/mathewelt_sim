@@ -856,6 +856,18 @@
     .lp-teamkarte.m { background: var(--m-hell); border-left: 10px dashed var(--m); }
     .lp-teamkarten.einzeln { grid-template-columns: 1fr; }
     .lp-teamkarte.z { background: var(--rueck-hell); border-left: 10px dotted var(--kontur); }
+    /* Häufigkeitstabelle und Säulendiagramm (Heft Wettbewerb 5) */
+    .nur-vorlesen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .lp-tabelle { width: 100%; border-collapse: collapse; margin: 8px 0; background: var(--card); }
+    .lp-tabelle th, .lp-tabelle td { border: 2px solid var(--kontur); padding: 6px 4px; text-align: center; font-weight: 700; min-width: 34px; }
+    .lp-tabelle th[scope="row"] { background: var(--rueck-hell); text-align: left; padding-left: 8px; white-space: nowrap; }
+    .lp-tabelle tr.kopf td { background: var(--rueck-hell); }
+    .lp-hdiag { display: flex; gap: 6px; align-items: flex-end; justify-content: center; margin: 8px 0 2px; }
+    .lp-hdiag .hsp { display: flex; flex-direction: column; align-items: center; flex: 1; max-width: 64px; }
+    .lp-hdiag .hstapel { display: flex; flex-direction: column-reverse; align-items: center; min-height: 72px; width: 100%; }
+    .lp-hdiag .hstapel i { display: block; flex: none; width: 22px; height: 22px; background: var(--kaestchen); border: 2px solid var(--kontur); border-radius: 3px; box-sizing: border-box; }
+    .lp-hdiag .hwert { width: 100%; text-align: center; font-weight: 800; border-top: 3px solid var(--kontur); padding-top: 2px; }
+    .lp-hunter { margin: 0 0 6px; text-align: center; font-weight: 700; color: var(--text-leise); }
     /* Würfel-Ergebnisse: pro Kind eine Zeile mit Namen, roten Punkten und der Zahl */
     .lp-wuerfelliste { list-style: none; margin: 4px 0 0; padding: 0; }
     .lp-wuerfelliste li { display: flex; align-items: center; gap: 8px; min-height: 30px; font-size: 1rem; }
@@ -1698,7 +1710,8 @@
       { id: "ueben",     name: "Labor",            symbol: "🧪" },
       { id: "wuerfel",   name: "Würfel",           symbol: "🎲" },
       { id: "schnippen", name: "Schnippen",        symbol: "🎯" },
-      { id: "seil",      name: "Seilspringen",     symbol: "🤸" }
+      { id: "seil",      name: "Seilspringen",     symbol: "🤸" },
+      { id: "tabelle",   name: "Tabelle",          symbol: "📊" }
     ];
 
     // Status jeder Etappe in "ids" (in dieser Reihenfolge): "fertig", "aktiv" oder "offen".
@@ -1707,6 +1720,52 @@
     function etappenStatus(ids, aktuell, pause = false) {
       const pos = ids.indexOf(aktuell);
       return ids.map((_, i) => pos < 0 ? "offen" : i < pos ? "fertig" : i === pos ? (pause ? "fertig" : "aktiv") : "offen");
+    }
+
+    // Heft Wettbewerb 5 „Ergebnisse zusammenfassen“: Häufigkeitstabelle der Sprünge. werte = die möglichen Sprungzahlen,
+    // u und m = wie viele Kinder jedes Teams diese Zahl geschafft haben. Das ist dieselbe Datenlage wie bei Wettbewerb 4.
+    const HAEUFIGKEIT = {
+      werte: [12, 13, 14, 15, 16, 17, 18],
+      u: [1, 1, 0, 1, 1, 0, 0],
+      m: [0, 1, 0, 0, 2, 1, 1]
+    };
+    // Antwortzahlen „Wie viele Kinder sind es insgesamt?“: 7 = Zahl der Spalten (Fehler), 136 = die Summe der Sprünge (Fehler)
+    const TABELLE_ANZAHL_OPTIONEN = [7, 9, 16, 136];
+
+    // Anzahl der Kinder = Summe der Häufigkeiten (Wert und Häufigkeit nicht verwechseln). null bei ungültiger Liste.
+    function summeHaeufigkeit(h) {
+      return Array.isArray(h) && h.every((x) => Number.isInteger(x) && x >= 0) ? h.reduce((a, b) => a + b, 0) : null;
+    }
+    // Häufigkeiten zweier Teams spaltenweise zusammenzählen; null bei verschieden langen oder ungültigen Listen
+    function haeufigkeitGesamt(a, b) {
+      return Array.isArray(a) && Array.isArray(b) && a.length === b.length ? a.map((x, i) => x + b[i]) : null;
+    }
+    // Aus Tabelle (Werte und Häufigkeiten) die Einzelwerte aller Kinder machen, aufsteigend; null bei ungültigen Angaben
+    function werteAusHaeufigkeit(werte, h) {
+      if (!Array.isArray(werte) || !Array.isArray(h) || werte.length !== h.length || summeHaeufigkeit(h) === null) return null;
+      return werte.flatMap((w, i) => Array(h[i]).fill(w));
+    }
+    // Durchschnitt aus der Tabelle: (Wert mal Häufigkeit, alles addiert) geteilt durch die Zahl der Kinder. null, wenn kein Kind da ist.
+    function durchschnittAusHaeufigkeit(werte, h) {
+      const alle = werteAusHaeufigkeit(werte, h);
+      return alle && alle.length > 0 ? summe(alle) / alle.length : null;
+    }
+    // Auf eine Dezimalstelle runden (136 geteilt durch 9 ist ungefähr 15,1)
+    function auf1Stelle(x) { return Math.round(x * 10) / 10; }
+    // Wippe: Summe von Häufigkeit mal (Wert minus Stützpunkt). Positiv = rechts liegt mehr, null = im Gleichgewicht.
+    function gleichgewichtsmoment(werte, h, p) {
+      if (!Array.isArray(werte) || !Array.isArray(h) || werte.length !== h.length || !Number.isFinite(p)) return null;
+      return werte.reduce((s, w, i) => s + h[i] * (w - p), 0);
+    }
+    // Der Wert aus der Tabelle, bei dem die Wippe dem Gleichgewicht am nächsten ist (bei Gleichstand der kleinere)
+    function gleichgewichtNaechster(werte, h) {
+      if (!Array.isArray(werte) || werte.length === 0 || !Array.isArray(h) || werte.length !== h.length) return null;
+      let beste = null, abstand = Infinity;
+      for (const w of werte) {
+        const d = Math.abs(gleichgewichtsmoment(werte, h, w));
+        if (d < abstand) { abstand = d; beste = w; }
+      }
+      return beste;
     }
 
     // Lehrkraft-Option: Das Passwort öffnet Sprungknöpfe zu jeder Etappe. Es ist eine Bequemlichkeit und kein Schutz:
@@ -1737,7 +1796,9 @@
                     WUERFEL_MAX, WUERFEL_ZEILEN, WUERFEL_TEAMS, ZORRO_OPTIONEN, fehlenderWert,
                     SCHNIPPEN_ZEILEN, SCHNIPPEN_TEAMS, teamDaten, summeAusDurchschnitt, ZORRO_SUMMEN,
                     SEIL_TEAMS, PARTNER_WERTE, SEIL_SUMMEN, SEIL_PARTNER_OPTIONEN,
-                    pruefeLehrkraftPasswort, etappeStartIndex };
+                    pruefeLehrkraftPasswort, etappeStartIndex,
+                    HAEUFIGKEIT, TABELLE_ANZAHL_OPTIONEN, summeHaeufigkeit, haeufigkeitGesamt, werteAusHaeufigkeit,
+                    durchschnittAusHaeufigkeit, auf1Stelle, gleichgewichtsmoment, gleichgewichtNaechster };
     /* LOGIC-END */
 
     // Start-Presets angepasst, damit die Summen glatt durch die Kinder-Anzahl teilbar sind!
@@ -3507,7 +3568,6 @@
         zeige: "keins",
         titel: "Seilspringen geschafft ✓",
         pause: true,
-        letzte: true,
         summe: "ja",
         auftrag: () => "",
         inhalt: () => `
@@ -3516,7 +3576,191 @@
           ${TEAMS.m.name}: ${summe(SEIL_TEAMS.mj.start)} geteilt durch ${SEIL_TEAMS.mj.start.length} ist ${ausgleichswert(SEIL_TEAMS.mj.start)}.</p>
           <p class="lp-erklaerung">Der Durchschnitt (${ausgleichswert(SEIL_TEAMS.uj.start)}) ist nicht der beste Wert (${Math.max(...SEIL_TEAMS.uj.start)}).</p>
           <p class="lp-erklaerung"><strong>Rückwärts:</strong> Durchschnitt mal Anzahl der Kinder ist die Summe. Nur die Summe ist festgelegt: viele Möglichkeiten. Fehlt nur ein Wert: genau eine.</p>
-          <div class="button-row"><button class="lp-knopf" onclick="modusWaehlen('labor')">Zum Freien Labor</button></div>`,
+          <p>Jetzt werden beide Teams zusammengezählt. Tippe auf „Weiter“.</p>`,
+        sperre: () => null
+      },
+      {
+        // Etappe "Tabelle" (Heft Wettbewerb 5): beide Teams zusammen, Häufigkeitstabelle, Durchschnitt 136 geteilt durch 9.
+        etappe: "tabelle",
+        zeige: "keins",
+        titel: "Alle zusammen",
+        pause: true,
+        summe: "nein",
+        auftrag: () => "",
+        inhalt: () => `
+          <p>Jetzt werden beide Teams <strong>zusammengezählt</strong>. Die Ergebnisse stehen in einer <strong>Tabelle</strong>.</p>
+          ${lpHaeufigkeitTabelle()}
+          <p class="lp-erklaerung">Oben steht, wie viele Sprünge es waren. Darunter steht, wie viele Kinder das geschafft haben.</p>`,
+        sperre: () => null
+      },
+      {
+        // LZ3: Wert und Häufigkeit unterscheiden. Falsche Wege: 7 (Zahl der Spalten), 16 (ein Wert), 136 (Summe der Sprünge).
+        etappe: "tabelle",
+        zeige: "keins",
+        titel: "Die Tabelle",
+        summe: "nein",
+        breit: true,
+        tipps: ["Die Zahlen in der Zeile „Kinder“ sagen, wie viele Kinder jede Sprungzahl geschafft haben.",
+                `Zähle die Zahlen in der Zeile „Kinder“ zusammen: ${haeufigkeitGesamt(HAEUFIGKEIT.u, HAEUFIGKEIT.m).join(" + ")}.`,
+                `${haeufigkeitGesamt(HAEUFIGKEIT.u, HAEUFIGKEIT.m).join(" + ")} ist ${summeHaeufigkeit(haeufigkeitGesamt(HAEUFIGKEIT.u, HAEUFIGKEIT.m))}.`],
+        geloest: () => lpAntworten.tabKinder === TABELLE_ANZAHL_OPTIONEN.indexOf(summeHaeufigkeit(haeufigkeitGesamt(HAEUFIGKEIT.u, HAEUFIGKEIT.m))),
+        auftrag: () => "Lies die Tabelle. <strong>Wie viele Kinder sind es insgesamt?</strong>",
+        inhalt: () => {
+          const n = summeHaeufigkeit(haeufigkeitGesamt(HAEUFIGKEIT.u, HAEUFIGKEIT.m));
+          const richtig = TABELLE_ANZAHL_OPTIONEN.indexOf(n);
+          const nochmal = {};
+          TABELLE_ANZAHL_OPTIONEN.forEach((o, i) => {
+            if (i === richtig) return;
+            nochmal[i] = o === HAEUFIGKEIT.werte.length
+              ? `${o} ist die Zahl der Spalten, also der verschiedenen Sprungzahlen. Wie viele Kinder stehen in der Zeile „Kinder“? Der Tipp-Knopf hilft dir.`
+              : HAEUFIGKEIT.werte.includes(o)
+                ? `${o} ist eine Sprungzahl, keine Zahl von Kindern. Die Kinder stehen in der Zeile „Kinder“. Der Tipp-Knopf hilft dir.`
+                : `${o} ist keine Zahl von Kindern. Unter jeder Sprungzahl steht, wie viele Kinder das geschafft haben. Der Tipp-Knopf hilft dir.`;
+          });
+          return lpHaeufigkeitTabelle() + lpFrage("tabKinder", TABELLE_ANZAHL_OPTIONEN.map(String), richtig,
+            `Genau. Die Zahlen in der Zeile „Kinder“ zusammen ergeben ${n}. Die Zahl der Kinder ist die Summe aller Häufigkeiten.`, nochmal);
+        },
+        sperre: () => lpAntworten.tabKinder === TABELLE_ANZAHL_OPTIONEN.indexOf(summeHaeufigkeit(haeufigkeitGesamt(HAEUFIGKEIT.u, HAEUFIGKEIT.m))) ? null
+          : lpAntworten.tabKinder === undefined ? "Wähle zuerst eine Antwort." : "Probiere es noch einmal."
+      },
+      {
+        // Vermutung: Jede Antwort darf weiter. Die Mitte von 14 und 16 ist 15, aber es sind mehr Mathe-Asse (Fehlvorstellung "Mittel der Mittelwerte").
+        etappe: "tabelle",
+        zeige: "keins",
+        titel: "Eine Vermutung",
+        summe: "nein",
+        auftrag: () => `Die ${TEAMS.u.name} haben im Durchschnitt ${ausgleichswert(SEIL_TEAMS.uj.start)} Sprünge, die ${TEAMS.m.name} ${ausgleichswert(SEIL_TEAMS.mj.start)}. <strong>Wie ist es bei allen ${summeHaeufigkeit(haeufigkeitGesamt(HAEUFIGKEIT.u, HAEUFIGKEIT.m))} Kindern zusammen?</strong>`,
+        inhalt: () => lpVermutung("tabVermutung",
+          ["Genau 15", "Etwas mehr als 15", "Etwas weniger als 15", "Ich bin nicht sicher"], [
+          "Du denkst, es sind genau 15. Das prüfen wir gleich.",
+          "Du denkst, es sind etwas mehr als 15. Das prüfen wir gleich.",
+          "Du denkst, es sind etwas weniger als 15. Das prüfen wir gleich.",
+          "Das ist ehrlich. Wir rechnen es gleich aus."]),
+        sperre: () => lpAntworten.tabVermutung === undefined ? "Wähle zuerst eine Antwort." : null
+      },
+      {
+        // Heft 5: Rechenweg "Wert mal Häufigkeit". Falsche Wege: Werte addieren und durch die Spalten teilen (Diagnose), Häufigkeiten addieren.
+        etappe: "tabelle",
+        zeige: "keins",
+        titel: "Rechenweg",
+        summe: "nein",
+        tipps: ["Die Zahl unter einer Sprungzahl sagt, wie oft sie vorkommt. 16 kommt zum Beispiel 3 Mal vor.",
+                "Dann zählt 16 dreimal: 16 + 16 + 16 ist 16 · 3. So geht es mit jeder Sprungzahl.",
+                `Alle Sprünge zusammen, geteilt durch die ${summeHaeufigkeit(haeufigkeitGesamt(HAEUFIGKEIT.u, HAEUFIGKEIT.m))} Kinder.`],
+        geloest: () => lpAntworten.tabRechnung === 2,
+        auftrag: () => "Marla rechnet <strong>Wert mal Häufigkeit</strong>. Welche Rechnung passt zu allen Kindern?",
+        inhalt: () => {
+          const g = haeufigkeitGesamt(HAEUFIGKEIT.u, HAEUFIGKEIT.m);
+          const n = summeHaeufigkeit(g);
+          const malen = HAEUFIGKEIT.werte.map((w, i) => g[i] > 0 ? `${w}·${g[i]}` : null).filter(Boolean);
+          const teile = HAEUFIGKEIT.werte.map((w, i) => w * g[i]).filter((x) => x > 0);
+          return lpFrage("tabRechnung",
+            [`${malen.join(" + ")}, geteilt durch ${HAEUFIGKEIT.werte.length}`,
+             `${HAEUFIGKEIT.werte.join(" + ")}, geteilt durch ${HAEUFIGKEIT.werte.length}`,
+             `${malen.join(" + ")}, geteilt durch ${n}`], 2,
+            `Genau. Alle Sprünge zusammen sind ${teile.join(" + ")}, das sind ${summe(teile)}. Geteilt durch ${n} Kinder.`,
+            { 0: "Die Malaufgaben stimmen. Aber es sind nicht so viele Kinder wie Sprungzahlen. Durch wie viele Kinder teilt man? Der Tipp-Knopf hilft dir.",
+              1: "Hier fehlt, wie oft jede Sprungzahl vorkommt. Und es sind nicht so viele Kinder wie Sprungzahlen. Der Tipp-Knopf hilft dir." });
+        },
+        sperre: () => lpAntworten.tabRechnung === 2 ? null
+          : lpAntworten.tabRechnung === undefined ? "Wähle zuerst eine Antwort." : "Probiere es noch einmal."
+        // (richtige Antwort steht an Index 2)
+      },
+      {
+        // Heft 5: dritter Rechenweg über die Teamsummen. Verbindet die Teamdurchschnitte mit dem Gesamtdurchschnitt.
+        etappe: "tabelle",
+        zeige: "keins",
+        titel: "Noch ein Rechenweg",
+        summe: "nein",
+        tipps: [`Was ist ${SEIL_TEAMS.uj.start.length} · ${ausgleichswert(SEIL_TEAMS.uj.start)}? Das sind alle Sprünge der Unicorns.`,
+                `${SEIL_TEAMS.mj.start.length} · ${ausgleichswert(SEIL_TEAMS.mj.start)} sind alle Sprünge der Mathe-Asse. Was ergibt beides zusammen?`],
+        geloest: () => lpAntworten.tabWeg === 0,
+        auftrag: () => `Sarah rechnet so: <strong>${SEIL_TEAMS.uj.start.length} · ${ausgleichswert(SEIL_TEAMS.uj.start)} + ${SEIL_TEAMS.mj.start.length} · ${ausgleichswert(SEIL_TEAMS.mj.start)}</strong>, geteilt durch ${summeHaeufigkeit(haeufigkeitGesamt(HAEUFIGKEIT.u, HAEUFIGKEIT.m))}. Passt das?`,
+        inhalt: () => lpFrage("tabWeg", ["Ja, das passt", "Nein, das passt nicht"], 0,
+          `Ja. ${SEIL_TEAMS.uj.start.length} Unicorns mit je ${ausgleichswert(SEIL_TEAMS.uj.start)} sind ${summe(SEIL_TEAMS.uj.start)}, ${SEIL_TEAMS.mj.start.length} Mathe-Asse mit je ${ausgleichswert(SEIL_TEAMS.mj.start)} sind ${summe(SEIL_TEAMS.mj.start)}. Zusammen ${summe(SEIL_TEAMS.uj.start) + summe(SEIL_TEAMS.mj.start)}, geteilt durch alle Kinder.`,
+          { 1: "Prüfe es: Wie viele Sprünge machen die Unicorns zusammen und wie viele die Mathe-Asse? Der Tipp-Knopf hilft dir." }),
+        sperre: () => lpAntworten.tabWeg === 0 ? null
+          : lpAntworten.tabWeg === undefined ? "Wähle zuerst eine Antwort." : "Probiere es noch einmal."
+      },
+      {
+        // Erste Aufgabe mit nicht ganzzahligem Durchschnitt (136 : 9). Die Vermutung "genau 15" wird hier wieder aufgegriffen.
+        etappe: "tabelle",
+        zeige: "keins",
+        titel: "Genau rechnen",
+        summe: "ja",
+        tipps: ["Wie viele Sprünge sind es zusammen, und durch wie viele Kinder teilst du?",
+                "9 mal 15 ist 135. Das ist nicht ganz so viel wie 136.",
+                "135 : 9 = 15, Rest 1. Der eine übrige Sprung wird auf 9 Kinder verteilt, jedes bekommt ein kleines Stück. Also ungefähr 15,1."],
+        geloest: () => lpAntworten.tabDurchschnitt === 1,
+        auftrag: () => {
+          const g = haeufigkeitGesamt(HAEUFIGKEIT.u, HAEUFIGKEIT.m);
+          return `Zusammen sind es ${summe(werteAusHaeufigkeit(HAEUFIGKEIT.werte, g))} Sprünge von ${summeHaeufigkeit(g)} Kindern. <strong>Wie groß ist der Durchschnitt?</strong>`;
+        },
+        inhalt: () => {
+          const g = haeufigkeitGesamt(HAEUFIGKEIT.u, HAEUFIGKEIT.m);
+          const d = auf1Stelle(durchschnittAusHaeufigkeit(HAEUFIGKEIT.werte, g));
+          const n = summeHaeufigkeit(g);
+          const rest = summe(werteAusHaeufigkeit(HAEUFIGKEIT.werte, g)) - n * 15;
+          return lpFrage("tabDurchschnitt", ["genau 15", `15 Rest ${rest}: ungefähr ${String(d).replace(".", ",")}`, "ungefähr 14,9", "genau 16"], 1,
+            `Genau. ${n * 15} : ${n} = 15, Rest ${rest}. Der übrige Sprung wird auf ${n} Kinder verteilt: ungefähr ${String(d).replace(".", ",")}. Der Durchschnitt muss keine ganze Zahl sein. Es sind mehr Mathe-Asse, deshalb liegt er über der Mitte von ${ausgleichswert(SEIL_TEAMS.uj.start)} und ${ausgleichswert(SEIL_TEAMS.mj.start)}.`
+              + "",
+            { 0: `${n} mal 15 ist ${n * 15}, nicht ${summe(werteAusHaeufigkeit(HAEUFIGKEIT.werte, g))}. Es bleibt etwas übrig. Der Tipp-Knopf hilft dir.`,
+              2: `Schon ${n} mal 15 sind ${n * 15}. Es sind aber ${summe(werteAusHaeufigkeit(HAEUFIGKEIT.werte, g))} Sprünge, also ist der Durchschnitt mehr als 15. Der Tipp-Knopf hilft dir.`,
+              3: `${n} mal 16 ist ${n * 16}, das sind mehr Sprünge, als es gibt. Der Tipp-Knopf hilft dir.` })
+            + (lpAntworten.tabDurchschnitt === 1 ? lpTabelleVermutungText() : "");
+        },
+        sperre: () => lpAntworten.tabDurchschnitt === 1 ? null
+          : lpAntworten.tabDurchschnitt === undefined ? "Wähle zuerst eine Antwort." : "Probiere es noch einmal."
+      },
+      {
+        // Heft 5: Gleichgewichtspunkt (Merve). Das ▲ steht beim Durchschnitt, nicht beim häufigsten Wert (16).
+        etappe: "tabelle",
+        zeige: "keins",
+        titel: "Gleichgewicht",
+        summe: "nein",
+        breit: true,
+        tipps: ["Der Durchschnitt ist der Gleichgewichtspunkt.",
+                "Probiere ein ▲ aus. Auf welcher Seite ist es schwerer?",
+                `Der Durchschnitt war ungefähr ${String(auf1Stelle(durchschnittAusHaeufigkeit(HAEUFIGKEIT.werte, haeufigkeitGesamt(HAEUFIGKEIT.u, HAEUFIGKEIT.m)))).replace(".", ",")}. Das ▲ steht bei ${gleichgewichtNaechster(HAEUFIGKEIT.werte, haeufigkeitGesamt(HAEUFIGKEIT.u, HAEUFIGKEIT.m))}.`],
+        geloest: () => lpAntworten.tabWippe === HAEUFIGKEIT.werte.indexOf(gleichgewichtNaechster(HAEUFIGKEIT.werte, haeufigkeitGesamt(HAEUFIGKEIT.u, HAEUFIGKEIT.m))),
+        auftrag: () => "Stell dir die Säulen auf einer Wippe vor. <strong>Wo muss das ▲ stehen, damit die Wippe im Gleichgewicht ist?</strong>",
+        inhalt: () => {
+          const g = haeufigkeitGesamt(HAEUFIGKEIT.u, HAEUFIGKEIT.m);
+          const ziel = gleichgewichtNaechster(HAEUFIGKEIT.werte, g);
+          const richtig = HAEUFIGKEIT.werte.indexOf(ziel);
+          const haeufigster = haeufigsterWert(werteAusHaeufigkeit(HAEUFIGKEIT.werte, g));
+          const nochmal = {};
+          HAEUFIGKEIT.werte.forEach((w, i) => {
+            if (i === richtig) return;
+            const moment = gleichgewichtsmoment(HAEUFIGKEIT.werte, g, w);
+            const seite = moment > 0 ? "Rechts ist es schwerer. Das ▲ muss weiter nach rechts."
+              : "Links ist es schwerer. Das ▲ muss weiter nach links.";
+            nochmal[i] = (w === haeufigster ? "Die höchste Säule ist nicht der Durchschnitt. " : "") + seite;
+          });
+          return lpHaeufigkeitDiagramm() + lpFrage("tabWippe", HAEUFIGKEIT.werte.map((w) => `▲ bei ${w}`), richtig,
+            `Genau. Bei ${ziel} ist die Wippe fast im Gleichgewicht, links und rechts ist es etwa gleich schwer. Ganz genau liegt der Punkt beim Durchschnitt, nicht bei der höchsten Säule (${haeufigster}).`, nochmal);
+        },
+        sperre: () => lpAntworten.tabWippe === HAEUFIGKEIT.werte.indexOf(gleichgewichtNaechster(HAEUFIGKEIT.werte, haeufigkeitGesamt(HAEUFIGKEIT.u, HAEUFIGKEIT.m)))
+          ? null : lpAntworten.tabWippe === undefined ? "Wähle zuerst eine Antwort." : "Probiere es noch einmal."
+      },
+      {
+        etappe: "tabelle",
+        zeige: "keins",
+        titel: "Tabelle geschafft ✓",
+        pause: true,
+        letzte: true,
+        summe: "ja",
+        auftrag: () => "",
+        inhalt: () => {
+          const g = haeufigkeitGesamt(HAEUFIGKEIT.u, HAEUFIGKEIT.m);
+          const alle = werteAusHaeufigkeit(HAEUFIGKEIT.werte, g);
+          const d = String(auf1Stelle(durchschnittAusHaeufigkeit(HAEUFIGKEIT.werte, g))).replace(".", ",");
+          return `
+          <p class="lp-erklaerung"><strong>Wert und Häufigkeit:</strong> Die Zahl unter einem Wert sagt, wie viele Kinder ihn geschafft haben. Alle Häufigkeiten zusammen sind die Zahl der Kinder (${alle.length}).</p>
+          <p class="lp-erklaerung"><strong>Durchschnitt:</strong> ${summe(alle)} geteilt durch ${alle.length} ist ungefähr ${d}. Er muss keine ganze Zahl sein und ist nicht der häufigste Wert (${haeufigsterWert(alle)}). Er ist der Gleichgewichtspunkt: Dort ist die Wippe links und rechts gleich schwer.</p>
+          <p class="lp-erklaerung">Der Durchschnitt ist wie vorher der Ausgleichswert: So viel hätte jedes Kind, wenn alle gleich viele hätten.</p>
+          <div class="button-row"><button class="lp-knopf" onclick="modusWaehlen('labor')">Zum Freien Labor</button></div>`;
+        },
         sperre: () => null
       }
     ];
@@ -3781,6 +4025,37 @@
       const text = v === 1 ? "Du hattest die Mathe-Asse vermutet. Das stimmt!"
         : v === 0 ? "Du hattest die Unicorns vermutet. Fair verglichen gewinnen aber die Mathe-Asse. Gut, dass du vermutet hast."
         : v === 2 ? "Du hattest vermutet, dass beide gleich gut sind. Fair verglichen gewinnen die Mathe-Asse. Gut, dass du vermutet hast."
+        : v === 3 ? "Du warst am Anfang nicht sicher. Jetzt weißt du es."
+        : "";
+      return text ? `<div class="lp-erklaerung">${text}</div>` : "";
+    }
+
+    // Häufigkeitstabelle (Heft Wettbewerb 5): oben die Sprungzahlen, darunter wie viele Kinder sie geschafft haben.
+    // Zeigt nur die Gesamtzeile; keine Summe und kein Durchschnitt auf der Seite (Spoiler-Regel).
+    function lpHaeufigkeitTabelle() {
+      const g = haeufigkeitGesamt(HAEUFIGKEIT.u, HAEUFIGKEIT.m);
+      const kopf = HAEUFIGKEIT.werte.map((w) => `<td>${w}</td>`).join("");
+      const zeile = g.map((n) => `<td>${n}</td>`).join("");
+      return `<table class="lp-tabelle"><caption class="nur-vorlesen">Wie viele Kinder haben wie viele Sprünge geschafft</caption>
+        <tr class="kopf"><th scope="row">Sprünge</th>${kopf}</tr>
+        <tr><th scope="row">Kinder</th>${zeile}</tr></table>`;
+    }
+
+    // Säulendiagramm zur Tabelle: pro Sprungzahl so viele Kästchen, wie Kinder sie geschafft haben (1 Kästchen = 1 Kind)
+    function lpHaeufigkeitDiagramm() {
+      const g = haeufigkeitGesamt(HAEUFIGKEIT.u, HAEUFIGKEIT.m);
+      const text = HAEUFIGKEIT.werte.map((w, i) => `${w} Sprünge: ${g[i]} ${g[i] === 1 ? "Kind" : "Kinder"}`).join(", ");
+      const spalten = HAEUFIGKEIT.werte.map((w, i) =>
+        `<div class="hsp"><div class="hstapel">${"<i></i>".repeat(g[i])}</div><div class="hwert">${w}</div></div>`).join("");
+      return `<div class="lp-hdiag" role="img" aria-label="Säulendiagramm. ${text}">${spalten}</div><p class="lp-hunter">Sprünge (1 Kästchen ist 1 Kind)</p>`;
+    }
+
+    // Greift die Vermutung "Wie ist es bei allen 9 Kindern?" wieder auf, wenn das Ergebnis feststeht
+    function lpTabelleVermutungText() {
+      const v = lpAntworten.tabVermutung;
+      const text = v === 1 ? "Du hattest etwas mehr als 15 vermutet. Das stimmt!"
+        : v === 0 ? "Du hattest genau 15 vermutet. Es ist etwas mehr. Gut, dass du vermutet hast."
+        : v === 2 ? "Du hattest etwas weniger als 15 vermutet. Es ist etwas mehr. Gut, dass du vermutet hast."
         : v === 3 ? "Du warst am Anfang nicht sicher. Jetzt weißt du es."
         : "";
       return text ? `<div class="lp-erklaerung">${text}</div>` : "";

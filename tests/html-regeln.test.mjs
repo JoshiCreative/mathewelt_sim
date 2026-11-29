@@ -195,8 +195,10 @@ for (const datei of toolDateien()) {
         assert.ok(wende && !/letzte: true/.test(wende[1]), "„Würfel geschafft ✓“ führt weiter zum Schnippen");
         const sende = html.match(/titel: "Schnippen geschafft ✓",([\s\S]*?)sperre: \(\) => null/);
         assert.ok(sende && !/letzte: true/.test(sende[1]), "„Schnippen geschafft ✓“ führt weiter zum Seilspringen");
-        const ende = html.match(/titel: "Seilspringen geschafft ✓",([\s\S]*?)sperre: \(\) => null/);
-        assert.ok(ende && /letzte: true/.test(ende[1]), "Die letzte Station ist „Seilspringen geschafft ✓“");
+        const seilEnde = html.match(/titel: "Seilspringen geschafft ✓",([\s\S]*?)sperre: \(\) => null/);
+        assert.ok(seilEnde && !/letzte: true/.test(seilEnde[1]), "„Seilspringen geschafft ✓“ führt weiter zur Tabelle");
+        const ende = html.match(/titel: "Tabelle geschafft ✓",([\s\S]*?)sperre: \(\) => null/);
+        assert.ok(ende && /letzte: true/.test(ende[1]), "Die letzte Station ist „Tabelle geschafft ✓“");
         assert.equal((html.match(/letzte: true/g) || []).length, 1, "Genau eine Station ist „letzte“");
       });
       it("Würfel-Werkstatt: eigene Teams uw/mw, 10 Zeilen, Becher-Ansicht ausgeblendet, Höhe mit --zeilen", () => {
@@ -242,6 +244,26 @@ for (const datei of toolDateien()) {
         const ap = p[1].match(/auftrag: \(\) => `([^`]*)`/);
         assert.ok(ap);
         assert.doesNotMatch(ap[1], /65|\b14 Sprünge|fünfte Kind hat 14/);
+      });
+      it("Etappe Tabelle: mindestens 8 Stationen, Tabelle ohne Summe, Aufträge nennen weder 136 noch 15,1 noch 9 als Antwort", () => {
+        assert.ok((html.match(/etappe: "tabelle"/g) || []).length >= 8);
+        const t = html.match(/function lpHaeufigkeitTabelle\(\) \{([\s\S]*?)\r?\n    \}/);
+        assert.ok(t, "lpHaeufigkeitTabelle fehlt");
+        assert.doesNotMatch(t[1], /summe\(|Summe|durchschnitt/i);
+        const k = html.match(/titel: "Die Tabelle",([\s\S]*?)sperre:/);
+        assert.ok(k);
+        const ak = k[1].match(/auftrag: \(\) => "([^"]*)"/);
+        assert.ok(ak);
+        assert.doesNotMatch(ak[1], /\b9\b/);
+        const w = html.match(/titel: "Gleichgewicht",([\s\S]*?)sperre:/);
+        assert.ok(w);
+        const aw = w[1].match(/auftrag: \(\) => "([^"]*)"/);
+        assert.ok(aw);
+        assert.doesNotMatch(aw[1], /15/);
+      });
+      it("Stationstitel der Tabelle verraten keine Antwort", () => {
+        assert.doesNotMatch(html, /titel: "Der Durchschnitt ist 15/);
+        assert.doesNotMatch(html, /titel: "Nicht 15/);
       });
       it("Stationstitel der Seil-Etappe verraten keine Antwort", () => {
         assert.doesNotMatch(html, /titel: "Nur eine Möglichkeit/);

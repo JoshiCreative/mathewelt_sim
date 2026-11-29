@@ -615,6 +615,78 @@ if (L) {
       });
     });
 
+    // Heft Wettbewerb 5 „Ergebnisse zusammenfassen“: Häufigkeitstabelle der Sprünge beider Teams
+    describe("HAEUFIGKEIT (Heft Wettbewerb 5)", () => {
+      const H = () => L.HAEUFIGKEIT;
+      it("Werte 12 bis 18 und die Häufigkeiten aus dem Heft", () => {
+        assert.deepEqual(H().werte, [12, 13, 14, 15, 16, 17, 18]);
+        assert.deepEqual(H().u, [1, 1, 0, 1, 1, 0, 0]);
+        assert.deepEqual(H().m, [0, 1, 0, 0, 2, 1, 1]);
+      });
+      it("zusammengezählt: Gesamt 1,2,0,1,3,1,1; 9 Kinder", () => {
+        assert.deepEqual(L.haeufigkeitGesamt(H().u, H().m), [1, 2, 0, 1, 3, 1, 1]);
+        assert.equal(L.summeHaeufigkeit(L.haeufigkeitGesamt(H().u, H().m)), 9);
+      });
+      it("die Tabelle passt zu den Einzelwerten der Teams (Seilspringen)", () => {
+        const u = L.werteAusHaeufigkeit(H().werte, H().u);
+        const m = L.werteAusHaeufigkeit(H().werte, H().m);
+        assert.deepEqual([...u].sort((a, b) => a - b), [...L.SEIL_TEAMS.uj.start].sort((a, b) => a - b));
+        assert.deepEqual([...m].sort((a, b) => a - b), [...L.SEIL_TEAMS.mj.start].sort((a, b) => a - b));
+      });
+      it("Summe 136, Durchschnitt 136 geteilt durch 9, nicht ganzzahlig", () => {
+        const g = L.haeufigkeitGesamt(H().u, H().m);
+        const alle = L.werteAusHaeufigkeit(H().werte, g);
+        assert.equal(L.summe(alle), 136);
+        assert.ok(Math.abs(L.durchschnittAusHaeufigkeit(H().werte, g) - 136 / 9) < 1e-9);
+        assert.equal(L.auf1Stelle(L.durchschnittAusHaeufigkeit(H().werte, g)), 15.1);
+        assert.equal(Number.isInteger(L.durchschnittAusHaeufigkeit(H().werte, g)), false);
+      });
+      it("der Durchschnitt aller ist nicht das Mittel der Teamdurchschnitte (14 und 16 geben 15)", () => {
+        const g = L.haeufigkeitGesamt(H().u, H().m);
+        assert.notEqual(L.durchschnittAusHaeufigkeit(H().werte, g), (14 + 16) / 2);
+      });
+      it("häufigster Wert ist 16 und nicht der Durchschnitt", () => {
+        const g = L.haeufigkeitGesamt(H().u, H().m);
+        assert.equal(L.haeufigsterWert(L.werteAusHaeufigkeit(H().werte, g)), 16);
+        assert.notEqual(16, L.auf1Stelle(L.durchschnittAusHaeufigkeit(H().werte, g)));
+      });
+      it("ungültige Angaben geben null", () => {
+        assert.equal(L.durchschnittAusHaeufigkeit([12, 13], [0, 0]), null);
+        assert.equal(L.durchschnittAusHaeufigkeit([12, 13], [1]), null);
+        assert.equal(L.durchschnittAusHaeufigkeit(null, [1]), null);
+        assert.equal(L.werteAusHaeufigkeit([12, 13], [1]), null);
+        assert.equal(L.haeufigkeitGesamt([1, 2], [1]), null);
+        assert.equal(L.summeHaeufigkeit(null), null);
+      });
+    });
+
+    describe("Gleichgewichtspunkt (Wippe)", () => {
+      const g = () => L.haeufigkeitGesamt(L.HAEUFIGKEIT.u, L.HAEUFIGKEIT.m);
+      it("Moment am Durchschnitt ist 0, links davon positiv (rechts schwerer), rechts davon negativ", () => {
+        const w = L.HAEUFIGKEIT.werte;
+        assert.ok(Math.abs(L.gleichgewichtsmoment(w, g(), 136 / 9)) < 1e-9);
+        assert.ok(L.gleichgewichtsmoment(w, g(), 14) > 0);
+        assert.ok(L.gleichgewichtsmoment(w, g(), 16) < 0);
+      });
+      it("nächster Wert zum Gleichgewicht ist 15", () => {
+        assert.equal(L.gleichgewichtNaechster(L.HAEUFIGKEIT.werte, g()), 15);
+      });
+      it("ungültige Angaben geben null", () => {
+        assert.equal(L.gleichgewichtNaechster([], []), null);
+        assert.equal(L.gleichgewichtsmoment([12], [1, 2], 12), null);
+      });
+    });
+
+    describe("Antwortzahlen der Etappe Tabelle", () => {
+      it("TABELLE_ANZAHL_OPTIONEN: 9 genau einmal, nicht am Rand, mit 7 (Spalten) und 136 (Summe) als Fehler", () => {
+        const i = L.TABELLE_ANZAHL_OPTIONEN.indexOf(9);
+        assert.equal(L.TABELLE_ANZAHL_OPTIONEN.filter(x => x === 9).length, 1);
+        assert.ok(i > 0 && i < L.TABELLE_ANZAHL_OPTIONEN.length - 1);
+        assert.ok(L.TABELLE_ANZAHL_OPTIONEN.includes(7) && L.TABELLE_ANZAHL_OPTIONEN.includes(136));
+        assert.equal(new Set(L.TABELLE_ANZAHL_OPTIONEN).size, L.TABELLE_ANZAHL_OPTIONEN.length);
+      });
+    });
+
     // Lehrkraft-Option: Passwort „Arithmetik“ öffnet Sprungknöpfe zu jeder Etappe (Bequemlichkeit, kein Schutz vor Kindern,
     // das Passwort steht im Quelltext)
     describe("pruefeLehrkraftPasswort", () => {
@@ -934,9 +1006,9 @@ if (L) {
     // Etappen der Lernpfad-Geschichte (Leiste oben): Reihenfolge, Status, Sichtbarkeit
     describe("ETAPPEN, etappenStatus und sichtbareEtappen", () => {
       const ids = ["fair", "wort", "sieger"];
-      it("ETAPPEN: neun Etappen in der Reihenfolge des Ablaufplans, mit Name und Symbol", () => {
+      it("ETAPPEN: zehn Etappen in der Reihenfolge des Ablaufplans, mit Name und Symbol", () => {
         assert.deepEqual(L.ETAPPEN.map((e) => e.id),
-          ["schulfest", "streit", "fair", "wort", "sieger", "ueben", "wuerfel", "schnippen", "seil"]);
+          ["schulfest", "streit", "fair", "wort", "sieger", "ueben", "wuerfel", "schnippen", "seil", "tabelle"]);
         assert.ok(L.ETAPPEN.every((e) => e.name && e.symbol));
       });
       it("ETAPPEN: Namen und Ids sind eindeutig", () => {
