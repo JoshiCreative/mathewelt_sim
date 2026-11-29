@@ -502,6 +502,73 @@ if (L) {
       });
     });
 
+    // Heft Wettbewerb 3 „Chips schnippen“ (cm): Säulen bis 30 Kästchen, 1 Kästchen = 1 cm
+    describe("SCHNIPPEN_TEAMS (Heft Wettbewerb 3)", () => {
+      it("Schlüssel us, ms, zs; Namen und Symbole wie in TEAMS", () => {
+        assert.deepEqual(Object.keys(L.SCHNIPPEN_TEAMS).sort(), ["ms", "us", "zs"]);
+        assert.deepEqual(L.SCHNIPPEN_TEAMS.us.namen, L.TEAMS.u.namen);
+        assert.deepEqual(L.SCHNIPPEN_TEAMS.ms.namen, L.TEAMS.m.namen);
+        assert.deepEqual(L.SCHNIPPEN_TEAMS.zs.namen, L.TEAMS.z.namen);
+        assert.equal(L.SCHNIPPEN_TEAMS.us.symbol, L.TEAMS.u.symbol);
+      });
+      it("Werte aus dem Heft: Unicorns 28,19,20,17 (Ø 21), Mathe-Asse 25,23,18,19,25 (Ø 22)", () => {
+        assert.deepEqual(L.SCHNIPPEN_TEAMS.us.start, [28, 19, 20, 17]);
+        assert.deepEqual(L.SCHNIPPEN_TEAMS.ms.start, [25, 23, 18, 19, 25]);
+        assert.equal(L.summe(L.SCHNIPPEN_TEAMS.us.start), 84);
+        assert.equal(L.summe(L.SCHNIPPEN_TEAMS.ms.start), 110);
+        assert.equal(L.ausgleichswert(L.SCHNIPPEN_TEAMS.us.start), 21);
+        assert.equal(L.ausgleichswert(L.SCHNIPPEN_TEAMS.ms.start), 22);
+      });
+      it("Sieger sind die Mathe-Asse (siegerTeam gibt 1), die Summe täuscht hier nicht", () => {
+        assert.equal(L.siegerTeam(L.SCHNIPPEN_TEAMS.us.start, L.SCHNIPPEN_TEAMS.ms.start), 1);
+        assert.equal(L.summeTaeuscht(L.SCHNIPPEN_TEAMS.us.start, L.SCHNIPPEN_TEAMS.ms.start), false);
+      });
+      it("ZORRO startet mit 5 mal 20 (Summe 100, Ausgleichswert 20)", () => {
+        assert.deepEqual(L.SCHNIPPEN_TEAMS.zs.start, [20, 20, 20, 20, 20]);
+        assert.equal(L.summe(L.SCHNIPPEN_TEAMS.zs.start), 100);
+      });
+      it("Säulen höchstens SCHNIPPEN_ZEILEN (30) hoch, jedes Team trägt max, einheit und schnippen", () => {
+        assert.equal(L.SCHNIPPEN_ZEILEN, 30);
+        for (const t of Object.values(L.SCHNIPPEN_TEAMS)) {
+          assert.equal(t.max, 30);
+          assert.equal(t.einheit, "cm");
+          assert.equal(t.schnippen, true);
+          assert.equal(t.start.length, t.namen.length);
+          assert.ok(Math.max(...t.start) <= L.SCHNIPPEN_ZEILEN);
+        }
+      });
+      it("WUERFEL_TEAMS tragen max 10 und die Einheit 🔴", () => {
+        for (const t of Object.values(L.WUERFEL_TEAMS)) { assert.equal(t.max, 10); assert.equal(t.einheit, "🔴"); }
+      });
+    });
+
+    describe("teamDaten", () => {
+      it("findet Wasser-, Würfel- und Schnippen-Teams, sonst undefined", () => {
+        assert.equal(L.teamDaten("u"), L.TEAMS.u);
+        assert.equal(L.teamDaten("mw"), L.WUERFEL_TEAMS.mw);
+        assert.equal(L.teamDaten("zs"), L.SCHNIPPEN_TEAMS.zs);
+        assert.equal(L.teamDaten("xx"), undefined);
+      });
+    });
+
+    describe("summeAusDurchschnitt und ZORRO_SUMMEN (rückwärts bei Aufgabe 3d)", () => {
+      it("Ø 20 bei 5 Kindern gibt 100", () => {
+        assert.equal(L.summeAusDurchschnitt(20, 5), 100);
+      });
+      it("ungültige Angaben geben null", () => {
+        assert.equal(L.summeAusDurchschnitt(20, 0), null);
+        assert.equal(L.summeAusDurchschnitt(NaN, 5), null);
+        assert.equal(L.summeAusDurchschnitt(20, 2.5), null);
+      });
+      it("ZORRO_SUMMEN enthält 100 genau einmal, den Durchschnitt 20 als Fehler, die richtige nicht am Rand", () => {
+        const i = L.ZORRO_SUMMEN.indexOf(100);
+        assert.equal(L.ZORRO_SUMMEN.filter(x => x === 100).length, 1);
+        assert.ok(L.ZORRO_SUMMEN.includes(20));
+        assert.ok(i > 0 && i < L.ZORRO_SUMMEN.length - 1);
+        assert.equal(new Set(L.ZORRO_SUMMEN).size, L.ZORRO_SUMMEN.length);
+      });
+    });
+
     describe("fehlenderWert (rückwärts: Summe = Durchschnitt mal Anzahl)", () => {
       it("ZORRO: Durchschnitt 4, 5 Kinder, vier bekannte Werte 5, 4, 5, 3 gibt 3", () => {
         assert.equal(L.fehlenderWert(4, 5, [5, 4, 5, 3]), 3);
@@ -765,9 +832,9 @@ if (L) {
     // Etappen der Lernpfad-Geschichte (Leiste oben): Reihenfolge, Status, Sichtbarkeit
     describe("ETAPPEN, etappenStatus und sichtbareEtappen", () => {
       const ids = ["fair", "wort", "sieger"];
-      it("ETAPPEN: sieben Etappen in der Reihenfolge des Ablaufplans, mit Name und Symbol", () => {
+      it("ETAPPEN: acht Etappen in der Reihenfolge des Ablaufplans, mit Name und Symbol", () => {
         assert.deepEqual(L.ETAPPEN.map((e) => e.id),
-          ["schulfest", "streit", "fair", "wort", "sieger", "ueben", "wuerfel"]);
+          ["schulfest", "streit", "fair", "wort", "sieger", "ueben", "wuerfel", "schnippen"]);
         assert.ok(L.ETAPPEN.every((e) => e.name && e.symbol));
       });
       it("ETAPPEN: Namen und Ids sind eindeutig", () => {

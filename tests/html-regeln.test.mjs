@@ -191,14 +191,17 @@ for (const datei of toolDateien()) {
         const geschafft = html.match(/titel: "Geschafft ✓",([\s\S]*?)sperre: \(\) => null/);
         assert.ok(geschafft, "Station „Geschafft ✓“ fehlt");
         assert.doesNotMatch(geschafft[1], /letzte: true/, "„Geschafft ✓“ ist nicht mehr die letzte Station");
-        const ende = html.match(/titel: "Würfel geschafft ✓",([\s\S]*?)sperre: \(\) => null/);
-        assert.ok(ende && /letzte: true/.test(ende[1]), "Die letzte Würfel-Station ist „letzte“");
+        const wende = html.match(/titel: "Würfel geschafft ✓",([\s\S]*?)sperre: \(\) => null/);
+        assert.ok(wende && !/letzte: true/.test(wende[1]), "„Würfel geschafft ✓“ führt weiter zum Schnippen");
+        const ende = html.match(/titel: "Schnippen geschafft ✓",([\s\S]*?)sperre: \(\) => null/);
+        assert.ok(ende && /letzte: true/.test(ende[1]), "Die letzte Station ist „Schnippen geschafft ✓“");
       });
       it("Würfel-Werkstatt: eigene Teams uw/mw, 10 Zeilen, Becher-Ansicht ausgeblendet, Höhe mit --zeilen", () => {
         assert.match(html, /team: "uw"/);
         assert.match(html, /team: "mw"/);
         assert.match(html, /body\.lp-wuerfel \{ --zeilen: 10;/);
-        assert.match(html, /el\("saeulen-ansichtgruppe"\)\.hidden = !!team\.wuerfel/);
+        assert.match(html, /el\("saeulen-ansichtgruppe"\)\.hidden = !!team\.max/);
+        assert.match(html, /body\.lp-schnippen \{ --zeilen: 30;/);
         assert.match(html, /stapleUm\(saeulen, von, i, lpSaeulenMax\(\)\)/);
       });
       it("ZORRO-Station: Summe 20 und Olivias Wert stehen nur in den Tipps und der Rückmeldung, nicht im Auftrag", () => {
@@ -213,6 +216,15 @@ for (const datei of toolDateien()) {
         const w = html.match(/titel: "Würfel umstapeln",([\s\S]*?)sperre:/);
         assert.ok(w, "Station „Würfel umstapeln“ fehlt");
         assert.doesNotMatch(w[1], /In der Ansicht/);
+      });
+      it("Etappe Schnippen: mindestens 9 Stationen, ZORRO-Säulen mit „ungleich“, Summe 100 nicht im Auftrag", () => {
+        assert.ok((html.match(/etappe: "schnippen"/g) || []).length >= 9);
+        assert.match(html, /ungleich: true,\s*team: "zs"/);
+        const f = html.match(/titel: "Team ZORRO",\s*summe: "tipp",\s*tipps: \["Durchschnitt 20([\s\S]*?)sperre:/);
+        assert.ok(f, "ZORRO-Summen-Station fehlt");
+        const auftrag = f[1].match(/auftrag: \(\) => `([^`]*)`/);
+        assert.ok(auftrag);
+        assert.doesNotMatch(auftrag[1], /100/);
       });
       it("Textfeld im Labor hat tippbare Satzanfänge", () => {
         assert.match(html, /function satzanfang\(text\)/);

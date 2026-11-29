@@ -599,6 +599,10 @@
     /* Säulenhöhe in Kästchen: 20 (Wasser), in den Würfel-Stationen 10 mit größeren Kästchen (body.lp-wuerfel) */
     :root { --zeilen: 20; }
     body.lp-wuerfel { --zeilen: 10; --einh: clamp(22px, 3.4vh, 34px); }
+    body.lp-schnippen { --zeilen: 30; --einh: clamp(9px, 1.3vh, 14px); }
+    @media (orientation: portrait) { body.lp-schnippen { --einh: clamp(9px, 1.15vh, 13px); } }
+    body.lp-schnippen .saeulen-waage-balken { margin: 4px auto 44px; }
+    body.lp-schnippen .saeulen-waage::before { top: 8px; }
     .saeulen-achse { position: relative; height: calc(var(--einh) * var(--zeilen) + var(--nameh)); }
     .saeulen-achse .ml { position: absolute; top: -10px; left: 0; font-weight: 800; font-size: 0.85rem; line-height: 1.2; }
     .saeulen-achse span.zahl { position: absolute; right: 6px; transform: translateY(50%); font-weight: 700; font-size: 0.95rem; bottom: calc(var(--nameh) + var(--einh) * var(--v)); }
@@ -853,6 +857,10 @@
     .lp-wuerfelliste .wname { flex: 0 0 5.5em; font-weight: 700; }
     .lp-wuerfelliste .wpunkte { flex: 1; letter-spacing: 1px; }
     .lp-wuerfelliste .wzahl { font-weight: 800; min-width: 1.2em; text-align: right; }
+    /* Schnippen-Weiten: waagerechter Balken, Länge = Weite von 30 cm */
+    .lp-wuerfelliste .wbalken { flex: 1; height: 14px; display: block; }
+    .lp-wuerfelliste .wbalken i { display: block; height: 100%; background: var(--kaestchen); border: 2px solid var(--kontur); border-radius: 3px; box-sizing: border-box; }
+    .lp-wuerfelliste .wzahl.cm { min-width: 3.2em; }
 
     /* Vermutung: keine Wertung, neutrale Rückmeldung */
     .lp-rueckmeldung.vermutung { background: var(--rueck-hell); border-color: var(--karte-rand); color: var(--text); }
@@ -1384,11 +1392,31 @@
     // Eigene Schlüssel (uw, mw, zw), damit TEAMS mit den Wasserwerten unverändert bleibt. ZORRO: Olivia (letzter Wert) ist gesucht.
     const WUERFEL_MAX = 5;     // höchstens 5 rote Würfel pro Kind (5 Züge)
     const WUERFEL_ZEILEN = 10; // so viele Kästchen hoch sind die Säulen in der Würfel-Werkstatt
+    // "max" = höchste Säule in der Werkstatt, "einheit" = Beschriftung an der Achse
     const WUERFEL_TEAMS = {
-      uw: { name: TEAMS.u.name, symbol: TEAMS.u.symbol, namen: TEAMS.u.namen, start: [4, 4, 3, 1], wuerfel: true },
-      mw: { name: TEAMS.m.name, symbol: TEAMS.m.symbol, namen: TEAMS.m.namen, start: [3, 2, 4, 1, 5], wuerfel: true },
-      zw: { name: TEAMS.z.name, symbol: TEAMS.z.symbol, namen: TEAMS.z.namen, start: [5, 4, 5, 3, 3], wuerfel: true }
+      uw: { name: TEAMS.u.name, symbol: TEAMS.u.symbol, namen: TEAMS.u.namen, start: [4, 4, 3, 1], wuerfel: true, max: WUERFEL_ZEILEN, einheit: "🔴" },
+      mw: { name: TEAMS.m.name, symbol: TEAMS.m.symbol, namen: TEAMS.m.namen, start: [3, 2, 4, 1, 5], wuerfel: true, max: WUERFEL_ZEILEN, einheit: "🔴" },
+      zw: { name: TEAMS.z.name, symbol: TEAMS.z.symbol, namen: TEAMS.z.namen, start: [5, 4, 5, 3, 3], wuerfel: true, max: WUERFEL_ZEILEN, einheit: "🔴" }
     };
+
+    // Heft Wettbewerb 3 „Chips schnippen“: Weite in cm, 1 Kästchen = 1 cm, Säulen bis 30 Kästchen (kleinere Kästchen).
+    // ZORRO startet mit 5 mal 20 (Durchschnitt 20, Summe 100): Das Kind stapelt um und sieht, dass es viele Möglichkeiten gibt.
+    const SCHNIPPEN_ZEILEN = 30;
+    const SCHNIPPEN_TEAMS = {
+      us: { name: TEAMS.u.name, symbol: TEAMS.u.symbol, namen: TEAMS.u.namen, start: [28, 19, 20, 17], schnippen: true, max: SCHNIPPEN_ZEILEN, einheit: "cm" },
+      ms: { name: TEAMS.m.name, symbol: TEAMS.m.symbol, namen: TEAMS.m.namen, start: [25, 23, 18, 19, 25], schnippen: true, max: SCHNIPPEN_ZEILEN, einheit: "cm" },
+      zs: { name: TEAMS.z.name, symbol: TEAMS.z.symbol, namen: TEAMS.z.namen, start: [20, 20, 20, 20, 20], schnippen: true, max: SCHNIPPEN_ZEILEN, einheit: "cm" }
+    };
+    // Daten eines Teams für die Säulen-Werkstatt (Wasser, Würfel oder Schnippen); sonst undefined
+    function teamDaten(key) { return TEAMS[key] || WUERFEL_TEAMS[key] || SCHNIPPEN_TEAMS[key]; }
+
+    // Rückwärts: Summe = Durchschnitt mal Anzahl. null bei ungültigen Angaben.
+    function summeAusDurchschnitt(durchschnitt, anzahl) {
+      if (!Number.isFinite(durchschnitt) || !Number.isInteger(anzahl) || anzahl < 1) return null;
+      return durchschnitt * anzahl;
+    }
+    // Antwortzahlen für „Wie viele cm sind es zusammen?“ (ZORRO, Ø 20, 5 Kinder): die 20 ist der Durchschnitt selbst (Fehler)
+    const ZORRO_SUMMEN = [20, 25, 100, 120];
     // Antwortzahlen für Olivia: die 4 ist der Durchschnitt selbst (typischer Fehler), die richtige Zahl steht in der Mitte
     const ZORRO_OPTIONEN = [2, 3, 4, 5];
 
@@ -1632,7 +1660,8 @@
       { id: "wort",      name: "Neues Wort",       symbol: "🔤" },
       { id: "sieger",    name: "Wer gewinnt?",     symbol: "🏆" },
       { id: "ueben",     name: "Labor",            symbol: "🧪" },
-      { id: "wuerfel",   name: "Würfel",           symbol: "🎲" }
+      { id: "wuerfel",   name: "Würfel",           symbol: "🎲" },
+      { id: "schnippen", name: "Schnippen",        symbol: "🎯" }
     ];
 
     // Status jeder Etappe in "ids" (in dieser Reihenfolge): "fertig", "aktiv" oder "offen".
@@ -1657,7 +1686,8 @@
                     schaetzSchritt, uebungAuswertung, ZUGANG_SCHLAGWOERTER, ZUGANG_BAUSTEINE, pruefeZugang,
                     GOLD_FUER_TREPPE, SPIEL_EBENEN, spielRunde, spielAufgabe, spielTipp, spielAntwort, spielTreppe,
                     UEBUNG_SAETZE, UEBUNG_START_SCHAETZUNG, uebungSatz,
-                    WUERFEL_MAX, WUERFEL_ZEILEN, WUERFEL_TEAMS, ZORRO_OPTIONEN, fehlenderWert };
+                    WUERFEL_MAX, WUERFEL_ZEILEN, WUERFEL_TEAMS, ZORRO_OPTIONEN, fehlenderWert,
+                    SCHNIPPEN_ZEILEN, SCHNIPPEN_TEAMS, teamDaten, summeAusDurchschnitt, ZORRO_SUMMEN };
     /* LOGIC-END */
 
     // Start-Presets angepasst, damit die Summen glatt durch die Kinder-Anzahl teilbar sind!
@@ -2338,13 +2368,14 @@
       const alle = {};
       for (const k of Object.keys(TEAMS)) alle[k] = TEAMS[k].start.slice();
       for (const k of Object.keys(WUERFEL_TEAMS)) alle[k] = WUERFEL_TEAMS[k].start.slice(); // Würfel-Stationen (uw, mw, zw)
+      for (const k of Object.keys(SCHNIPPEN_TEAMS)) alle[k] = SCHNIPPEN_TEAMS[k].start.slice(); // Schnippen (us, ms, zs)
       return alle;
     }
     let lpSaeulenTeams = lpSaeulenStartAlle();
     function lpTeamKey() { return LP_STATIONEN[lpSchritt].team || LP_SAEULEN_TEAM_STANDARD; }
-    function lpTeam() { return TEAMS[lpTeamKey()] || WUERFEL_TEAMS[lpTeamKey()]; }
-    // Höchste Säule in der Werkstatt: bei Würfeln WUERFEL_ZEILEN Kästchen, sonst MAX_ML
-    function lpSaeulenMax() { return lpTeam().wuerfel ? WUERFEL_ZEILEN : MAX_ML; }
+    function lpTeam() { return teamDaten(lpTeamKey()); }
+    // Höchste Säule in der Werkstatt: Würfel 10, Schnippen 30 Kästchen, sonst MAX_ML (Teams tragen "max")
+    function lpSaeulenMax() { return lpTeam().max || MAX_ML; }
     function lpSaeulenIst() { return lpSaeulenTeams[lpTeamKey()]; } // Säulen des Teams der aktuellen Station
     let lpSaeulenHand = null;               // Index der Säule, aus der ein Kästchen aufgenommen wurde
     let lpSaeulenModus = "stapeln";         // "stapeln" | "vergleichen"
@@ -3008,7 +3039,6 @@
         zeige: "keins",
         titel: "Würfel geschafft ✓",
         pause: true,
-        letzte: true,
         summe: "ja",
         auftrag: () => "",
         inhalt: () => `
@@ -3016,6 +3046,199 @@
           <p class="lp-erklaerung"><strong>Ausgleichswert oder Durchschnitt:</strong> So viele hätte jedes Kind, wenn alle gleich viele hätten.</p>
           <p class="lp-erklaerung"><strong>Rückwärts rechnen:</strong> Durchschnitt mal Anzahl der Kinder ist die Summe.<br>
           ZORRO: 4 mal 5 ist 20. Davon haben die anderen vier Kinder 17, also hat Olivia 3.</p>
+          <p>Ein Wettbewerb fehlt noch. Tippe auf „Weiter“.</p>`,
+        sperre: () => null
+      },
+      {
+        // Etappe "Schnippen" (Heft Wettbewerb 3, Weite in cm): dieselbe Idee mit größeren Zahlen. Nur Balken, keine Schnur.
+        etappe: "schnippen",
+        zeige: "keins",
+        titel: "Chips schnippen",
+        pause: true,
+        summe: "nein",
+        auftrag: () => "",
+        inhalt: () => `
+          <p>Beim letzten Wettbewerb schnippt jedes Kind einen <strong>Chip</strong> so weit es kann. Die Weite wird in <strong>cm</strong> gemessen.</p>
+          <p class="lp-erklaerung">Es treten wieder ${SCHNIPPEN_TEAMS.us.symbol} ${SCHNIPPEN_TEAMS.us.name} und ${SCHNIPPEN_TEAMS.ms.symbol} ${SCHNIPPEN_TEAMS.ms.name} an.</p>`,
+        sperre: () => null
+      },
+      {
+        // Vermutung: Jede Antwort darf weiter. Keine Summen, kein Durchschnitt auf der Seite (Spoiler-Regel).
+        etappe: "schnippen",
+        zeige: "keins",
+        titel: "Wer war besser?",
+        summe: "nein",
+        breit: true,
+        auftrag: () => "So weit sind die Chips geflogen. <strong>Welches Team war wohl besser?</strong>",
+        inhalt: () => lpWeitenKarten(["us", "ms"]) + lpVermutung("schnippenVermutung",
+          ["🦄 Unicorns", "⭐ Mathe-Asse", "Beide gleich gut", "Ich bin nicht sicher"], [
+          "Du denkst, die Unicorns waren besser. Mal sehen, ob das stimmt.",
+          "Du denkst, die Mathe-Asse waren besser. Mal sehen, ob das stimmt.",
+          "Du denkst, beide waren gleich gut. Mal sehen, ob das stimmt.",
+          "Das ist ehrlich. Wir finden es gleich heraus."]),
+        sperre: () => lpAntworten.schnippenVermutung === undefined ? "Wähle zuerst eine Antwort." : null
+      },
+      {
+        // Heft 3b: Säulen umstapeln, 1 Kästchen = 1 cm. Erst die Unicorns, dann die Mathe-Asse.
+        etappe: "schnippen",
+        zeige: "saeulen",
+        interaktiv: true,
+        team: "us",
+        titel: "Weiten umstapeln",
+        summe: "tipp",
+        tipps: ["Such einen Wert zwischen den hohen und den niedrigen Säulen.",
+                "Nimm das oberste Kästchen der höchsten Säule und leg es auf die niedrigste. Wiederhole das.",
+                "Verteile die Kästchen gerecht auf alle Kinder. Der Zähler hilft dir.",
+                "Eine gestrichelte Linie zeigt die Höhe, die am Ende alle Säulen haben."],
+        auftrag: () => `Das sind die ${SCHNIPPEN_TEAMS.us.name} ${SCHNIPPEN_TEAMS.us.symbol}. 1 Kästchen ist 1 cm. Stapel um, bis <strong>alle Säulen gleich hoch</strong> sind.`,
+        inhalt: () => "",
+        sperre: () => alleGleich(lpSaeulenIst()) ? null : "Stapel weiter, bis alle Säulen gleich hoch sind."
+      },
+      {
+        etappe: "schnippen",
+        zeige: "saeulen",
+        interaktiv: true,
+        team: "ms",
+        titel: "Jetzt die Mathe-Asse",
+        summe: "tipp",
+        tipps: ["Mach es genauso wie bei den Unicorns: Such einen Wert zwischen den hohen und den niedrigen Säulen.",
+                "Nimm das oberste Kästchen der höchsten Säule und leg es auf die niedrigste. Wiederhole das.",
+                "Verteile die Kästchen gerecht auf alle Kinder. Der Zähler hilft dir.",
+                "Eine gestrichelte Linie zeigt die Höhe, die am Ende alle Säulen haben."],
+        auftrag: () => `Jetzt die ${SCHNIPPEN_TEAMS.ms.name} ${SCHNIPPEN_TEAMS.ms.symbol}. Stapel <strong>genauso</strong> um, bis alle Säulen gleich hoch sind.`,
+        inhalt: () => "",
+        sperre: () => alleGleich(lpSaeulenIst()) ? null : "Stapel weiter, bis alle Säulen gleich hoch sind."
+      },
+      {
+        // Sieger-Frage (Heft 3b): Die Mathe-Asse gewinnen. Falsche Wege: höchster Wert (28 bei den Unicorns), "gleich".
+        etappe: "schnippen",
+        zeige: "keins",
+        titel: "Fair vergleichen",
+        summe: "tipp",
+        tipps: ["Wie weit würde jedes Kind schnippen, wenn alle gleich weit schnippen?",
+                `Unicorns: ${summe(SCHNIPPEN_TEAMS.us.start)} cm für ${SCHNIPPEN_TEAMS.us.start.length} Kinder. Mathe-Asse: ${summe(SCHNIPPEN_TEAMS.ms.start)} cm für ${SCHNIPPEN_TEAMS.ms.start.length} Kinder. Rechne: alles zusammen, geteilt durch die Kinder.`,
+                `Unicorns: ${ausgleichswert(SCHNIPPEN_TEAMS.us.start)} cm für jedes Kind. Mathe-Asse: ${ausgleichswert(SCHNIPPEN_TEAMS.ms.start)} cm für jedes Kind. Welches Team hat mehr?`],
+        geloest: () => lpAntworten.schnippenSieger === siegerTeam(SCHNIPPEN_TEAMS.us.start, SCHNIPPEN_TEAMS.ms.start),
+        auftrag: () => "Ihr habt beide Teams ausgeglichen. <strong>Welches Team war besser?</strong>",
+        inhalt: () => lpFrage("schnippenSieger", ["Unicorns", "Mathe-Asse", "Beide gleich gut"], siegerTeam(SCHNIPPEN_TEAMS.us.start, SCHNIPPEN_TEAMS.ms.start),
+          `Genau. Wenn alle gleich weit schnippen, schafft jedes Kind bei den Mathe-Assen ${ausgleichswert(SCHNIPPEN_TEAMS.ms.start)} cm und bei den Unicorns ${ausgleichswert(SCHNIPPEN_TEAMS.us.start)} cm. Nur 1 cm Unterschied, aber der faire Vergleich zeigt ihn.`,
+          { 0: `Bei den Unicorns ist ein Kind ${Math.max(...SCHNIPPEN_TEAMS.us.start)} cm weit geschnippt. Ein einzelnes Kind entscheidet aber nicht allein. Wie weit käme jedes Kind, wenn alle gleich weit schnippen? Der Tipp-Knopf hilft dir.`,
+            2: "Schau noch einmal: Haben beide Teams denselben Wert, wenn alle gleich weit schnippen? Der Tipp-Knopf hilft dir." })
+          + (lpAntworten.schnippenSieger === siegerTeam(SCHNIPPEN_TEAMS.us.start, SCHNIPPEN_TEAMS.ms.start) ? lpSchnippenVermutungText() : ""),
+        sperre: () => lpAntworten.schnippenSieger === siegerTeam(SCHNIPPEN_TEAMS.us.start, SCHNIPPEN_TEAMS.ms.start) ? null
+          : lpAntworten.schnippenSieger === undefined ? "Wähle zuerst eine Antwort." : "Probiere es noch einmal."
+      },
+      {
+        // Heft 3c: den Rechenweg erklären. Alle drei Sätze sind sachlich wahr, nur einer ist der faire Grund.
+        etappe: "schnippen",
+        zeige: "keins",
+        titel: "Warum die Mathe-Asse?",
+        summe: "nein",
+        tipps: ["Was bekommt jedes Kind, wenn alle gleich weit schnippen?",
+                `Der Ausgleichswert der Mathe-Asse ist ${ausgleichswert(SCHNIPPEN_TEAMS.ms.start)} cm, der der Unicorns ${ausgleichswert(SCHNIPPEN_TEAMS.us.start)} cm. Welcher Satz passt dazu?`],
+        geloest: () => lpAntworten.schnippenGrund === 2,
+        auftrag: () => "Beende den Satz: <strong>Im fairen Vergleich gewinnen die Mathe-Asse, weil …</strong>",
+        inhalt: () => lpFrage("schnippenGrund",
+          ["alle Kinder zusammen weiter geschnippt haben",
+           "bei den Unicorns ein Kind am weitesten geschnippt hat",
+           "bei gerechtem Teilen jedes Kind weiter schnippt"], 2,
+          `Genau. Der Ausgleichswert (Durchschnitt) rechnet: alles zusammen, geteilt durch die Zahl der Kinder. Das gibt ${ausgleichswert(SCHNIPPEN_TEAMS.ms.start)} cm gegen ${ausgleichswert(SCHNIPPEN_TEAMS.us.start)} cm.`,
+          { 0: "Zusammen haben die Mathe-Asse mehr, aber sie sind auch mehr Kinder. Was schafft jedes Kind, wenn alle gleich weit schnippen?",
+            1: "Ein einzelner Schnipp entscheidet nicht allein. Wie weit schafft jedes Kind, wenn alle gleich weit schnippen?" }),
+        sperre: () => lpAntworten.schnippenGrund === 2 ? null
+          : lpAntworten.schnippenGrund === undefined ? "Wähle zuerst eine Antwort." : "Probiere es noch einmal."
+      },
+      {
+        // Heft 3d, erster Teil: rückwärts. Durchschnitt 20 bei 5 Kindern gibt die Summe 100 (nur über die Tipps oder die Antwort).
+        etappe: "schnippen",
+        zeige: "keins",
+        titel: "Team ZORRO",
+        summe: "tipp",
+        tipps: ["Durchschnitt 20 heißt: Wenn alle gleich weit schnippen, schafft jedes Kind 20 cm. Wie viele Kinder sind es bei ZORRO?",
+                "ZORRO sind 5 Kinder mit je 20 cm. Rechne: 5 mal 20.",
+                "5 mal 20 ist 100. Zusammen sind es 100 cm."],
+        geloest: () => lpAntworten.zorroSumme === ZORRO_SUMMEN.indexOf(summeAusDurchschnitt(20, SCHNIPPEN_TEAMS.zs.start.length)),
+        auftrag: () => `Team ZORRO ${SCHNIPPEN_TEAMS.zs.symbol} hat 5 Kinder. Der Durchschnitt ist <strong>20 cm</strong>. <strong>Wie viele cm sind es zusammen?</strong>`,
+        inhalt: () => {
+          const richtig = ZORRO_SUMMEN.indexOf(summeAusDurchschnitt(20, SCHNIPPEN_TEAMS.zs.start.length));
+          const nochmal = {};
+          ZORRO_SUMMEN.forEach((o, i) => {
+            if (i === richtig) return;
+            nochmal[i] = o === 20
+              ? "20 cm ist der Durchschnitt, nicht die Summe. Wie viele Kinder sind es, und wie weit schafft jedes im Ausgleich? Der Tipp-Knopf hilft dir."
+              : `Du hast ${o} gewählt. Rechne nach: Wie viele Kinder sind es, und wie weit schafft jedes im Ausgleich? Der Tipp-Knopf hilft dir.`;
+          });
+          return lpFrage("zorroSumme", ZORRO_SUMMEN.map((o) => `${o} cm`), richtig,
+            "Genau. 5 Kinder mit je 20 cm sind zusammen 100 cm. Rückwärts: Durchschnitt mal Anzahl ist die Summe.", nochmal);
+        },
+        sperre: () => lpAntworten.zorroSumme === ZORRO_SUMMEN.indexOf(summeAusDurchschnitt(20, SCHNIPPEN_TEAMS.zs.start.length)) ? null
+          : lpAntworten.zorroSumme === undefined ? "Wähle zuerst eine Antwort." : "Probiere es noch einmal."
+      },
+      {
+        // Heft 3e: Chris' Satz als Vermutung. Jede Antwort darf weiter; geprüft wird in der nächsten Station.
+        etappe: "schnippen",
+        zeige: "keins",
+        titel: "Was sagt Chris?",
+        summe: "nein",
+        auftrag: () => "Chris sagt: <strong>„Durchschnitt 20 heißt: Alle haben 20 cm geschnippt.“</strong> Was denkst du?",
+        inhalt: () => lpVermutung("chris",
+          ["Ja, alle haben genau 20 cm geschnippt", "Nein, die Weiten können verschieden sein", "Ich bin nicht sicher"], [
+          "Du denkst, bei Durchschnitt 20 haben alle genau 20 cm geschafft. Das prüfen wir gleich.",
+          "Du denkst, die Weiten können verschieden sein. Das prüfen wir gleich.",
+          "Das ist ehrlich. Wir prüfen es gleich."]),
+        sperre: () => lpAntworten.chris === undefined ? "Wähle zuerst eine Antwort." : null
+      },
+      {
+        // Heft 3d/3e: Prüfen. Alle ZORRO-Säulen starten gleich hoch (20); das Ziel ist "nicht mehr alle gleich" (ungleich).
+        // Die Summe bleibt beim Umstapeln immer 100, der Durchschnitt also 20: viele Möglichkeiten (LZ5).
+        etappe: "schnippen",
+        zeige: "saeulen",
+        interaktiv: true,
+        ungleich: true,
+        team: "zs",
+        titel: "Viele Möglichkeiten",
+        summe: "nein",
+        tipps: ["Nimm von einer Säule ein Kästchen und leg es auf eine andere. Was passiert mit der Summe?",
+                "Leg das Kästchen auf eine andere Säule. Die Säulen sind dann nicht mehr alle gleich hoch."],
+        geloest: () => lpGestapelt && !alleGleich(lpSaeulenIst()),
+        auftrag: () => "Das sind die Weiten von ZORRO, alle 20 cm. Mach die Säulen <strong>verschieden hoch</strong>. Die Summe bleibt dabei gleich.",
+        inhalt: () => (lpGestapelt && !alleGleich(lpSaeulenIst()))
+          ? `<div class="lp-erklaerung">Jetzt haben nicht alle gleich viel. Zusammen sind es immer noch ${summe(lpSaeulenIst())} cm, geteilt durch ${lpSaeulenIst().length} ist ${ausgleichswert(lpSaeulenIst())}. Der Durchschnitt bleibt ${ausgleichswert(lpSaeulenIst())}. Es gibt viele Möglichkeiten, zum Beispiel 18, 19, 20, 21 und 22.</div>` + lpChrisText()
+          : "",
+        sperre: () => (lpGestapelt && !alleGleich(lpSaeulenIst())) ? null : "Stapel um, bis nicht mehr alle Säulen gleich hoch sind."
+      },
+      {
+        // Heft 3c: Bezug zu Wasser, Würfeln und Säulen herstellen (LZ7). Eine Auswahl, wenig Lesen.
+        etappe: "schnippen",
+        zeige: "keins",
+        titel: "Was bleibt gleich?",
+        summe: "nein",
+        tipps: ["Beim Umstapeln hast du Kästchen nur verschoben. Hast du welche dazubekommen oder verloren?",
+                "Kein Kästchen kam dazu und keines ging weg. Was blieb also gleich?"],
+        geloest: () => lpAntworten.gleichGeblieben === 1,
+        auftrag: () => "Beim Wasser, bei den Würfeln und bei den Weiten hast du ausgeglichen. <strong>Was blieb dabei immer gleich?</strong>",
+        inhalt: () => lpFrage("gleichGeblieben",
+          ["der höchste Wert", "die Gesamtmenge", "die Zahl der Kinder"], 1,
+          "Genau. Die Gesamtmenge bleibt gleich. Sie wird nur gerecht verteilt, bei Wasser, Würfeln und Weiten.",
+          { 0: "Der höchste Wert wird beim Ausgleichen kleiner. Was ändert sich nicht, wenn du Kästchen nur umlegst?",
+            2: "Die Kinder bleiben dieselben, aber das ist nicht, was du verteilt hast. Was hast du umgelegt, und wie viel davon blieb gleich?" }),
+        sperre: () => lpAntworten.gleichGeblieben === 1 ? null
+          : lpAntworten.gleichGeblieben === undefined ? "Wähle zuerst eine Antwort." : "Probiere es noch einmal."
+      },
+      {
+        etappe: "schnippen",
+        zeige: "keins",
+        titel: "Schnippen geschafft ✓",
+        pause: true,
+        letzte: true,
+        summe: "ja",
+        auftrag: () => "",
+        inhalt: () => `
+          <p class="lp-erklaerung"><strong>Merke:</strong> Der Durchschnitt (Ausgleichswert) sagt, wie viel jedes Kind hätte, wenn alle gleich viel hätten. Er muss nicht der Wert von einem Kind sein und ist nicht der Höchstwert.</p>
+          <p class="lp-erklaerung"><strong>Zeichnen:</strong> Säulen umstapeln, bis alle gleich hoch sind.</p>
+          <p class="lp-erklaerung"><strong>Rechnen:</strong> alles zusammenzählen, geteilt durch die Zahl der Kinder.<br>
+          ${TEAMS.u.name}: ${summe(SCHNIPPEN_TEAMS.us.start)} geteilt durch ${SCHNIPPEN_TEAMS.us.start.length} ist ${ausgleichswert(SCHNIPPEN_TEAMS.us.start)}.<br>
+          ${TEAMS.m.name}: ${summe(SCHNIPPEN_TEAMS.ms.start)} geteilt durch ${SCHNIPPEN_TEAMS.ms.start.length} ist ${ausgleichswert(SCHNIPPEN_TEAMS.ms.start)}.</p>
           <div class="button-row"><button class="lp-knopf" onclick="modusWaehlen('labor')">Zum Freien Labor</button></div>`,
         sperre: () => null
       }
@@ -3260,6 +3483,41 @@
       return `<div class="lp-teamkarten${schluessel.length === 1 ? " einzeln" : ""}">${karten}</div>`;
     }
 
+    // Schnippen-Weiten (Heft Wettbewerb 3) als Karten mit Balken. Keine Summe, kein Durchschnitt (Spoiler-Regel).
+    function lpWeitenKarten(schluessel) {
+      const karten = schluessel.map((k) => {
+        const t = SCHNIPPEN_TEAMS[k];
+        const zeilen = t.namen.map((n, i) => {
+          const w = t.start[i];
+          return `<li aria-label="${n}: ${w} cm"><span class="wname">${n}</span>`
+            + `<span class="wbalken" aria-hidden="true"><i style="width: ${w / SCHNIPPEN_ZEILEN * 100}%"></i></span><span class="wzahl cm" aria-hidden="true">${w} cm</span></li>`;
+        }).join("");
+        return `<div class="lp-teamkarte ${k[0]}"><strong><span aria-hidden="true">${t.symbol}</span> ${t.name}</strong><ul class="lp-wuerfelliste">${zeilen}</ul></div>`;
+      }).join("");
+      return `<div class="lp-teamkarten${schluessel.length === 1 ? " einzeln" : ""}">${karten}</div>`;
+    }
+
+    // Greift die Vermutung "Welches Team war wohl besser?" (Schnippen) wieder auf, wenn das Ergebnis feststeht
+    function lpSchnippenVermutungText() {
+      const v = lpAntworten.schnippenVermutung;
+      const text = v === 1 ? "Du hattest die Mathe-Asse vermutet. Das stimmt!"
+        : v === 0 ? "Du hattest die Unicorns vermutet. Fair verglichen gewinnen aber die Mathe-Asse. Gut, dass du vermutet hast."
+        : v === 2 ? "Du hattest vermutet, dass beide gleich gut sind. Fair verglichen gewinnen die Mathe-Asse. Gut, dass du vermutet hast."
+        : v === 3 ? "Du warst am Anfang nicht sicher. Jetzt weißt du es."
+        : "";
+      return text ? `<div class="lp-erklaerung">${text}</div>` : "";
+    }
+
+    // Greift Chris' Satz (Vermutung) nach dem Umstapeln mit ZORRO wieder auf
+    function lpChrisText() {
+      const v = lpAntworten.chris;
+      const text = v === 0 ? "Du hattest gedacht, bei Durchschnitt 20 haben alle 20 geschnippt. Jetzt hast du selbst Werte gestapelt, die verschieden sind. Der Durchschnitt blieb 20."
+        : v === 1 ? "Du hattest gedacht, die Werte können verschieden sein. Das stimmt: Der Durchschnitt blieb 20, obwohl nicht alle 20 hatten."
+        : v === 2 ? "Du warst nicht sicher. Jetzt weißt du es: Der Durchschnitt blieb 20, obwohl nicht alle 20 hatten."
+        : "";
+      return text ? `<div class="lp-erklaerung">${text}</div>` : "";
+    }
+
     // Greift die Vermutung "Welches Team war wohl besser?" (Würfel) wieder auf, wenn das Ergebnis feststeht
     function lpWuerfelVermutungText() {
       const v = lpAntworten.wuerfelVermutung;
@@ -3375,7 +3633,8 @@
       const aktiv = !!st.interaktiv;
       const team = lpTeam();
       const werte = aktiv ? lpSaeulenIst() : team.start;
-      const fertig = aktiv && alleGleich(werte);
+      // Station mit "ungleich": Alle gleich hoch ist dort der Start, nicht das Ziel (ZORRO-Möglichkeiten finden)
+      const fertig = aktiv && !st.ungleich && alleGleich(werte);
       const tipps = lpTipps[lpSchritt] || 0;
       const vergleichen = aktiv && lpSaeulenModus === "vergleichen";
       const ansichtSaeulen = lpSaeulenAnsicht === "saeulen";
@@ -3401,9 +3660,9 @@
         }).join("");
         // Ausgleichslinie: erst mit Tipp 4 oder nach dem Ausgleichen (verrät sonst die Antwort)
         const zeigeLinie = aktiv && (tipps >= 4 || fertig);
-        const marken = team.wuerfel ? [0, 5, 10] : [0, 5, 10, 15, 20];
+        const marken = Array.from({ length: (team.max || MAX_ML) / 5 + 1 }, (_, i) => i * 5);
         el("saeulen-flaeche").innerHTML = `<div class="saeulen-plot">
-          <div class="saeulen-achse" aria-hidden="true"><span class="ml">${team.wuerfel ? "🔴" : "ml"}</span>${marken.map((v) => `<span class="zahl" style="--v: ${v}">${v}</span>`).join("")}</div>
+          <div class="saeulen-achse" aria-hidden="true"><span class="ml">${team.einheit || "ml"}</span>${marken.map((v) => `<span class="zahl" style="--v: ${v}">${v}</span>`).join("")}</div>
           <div class="saeulen-feld"><div class="saeulen-gitter" aria-hidden="true">${marken.map((v) => `<i${v === 0 ? ' class="null"' : ""} style="--v: ${v}"></i>`).join("")}</div>
           <div class="saeulen-spalten">${spalten}</div>
           <div id="saeulen-linie" class="saeulen-linie" style="--v: ${ausgleichswert(werte)}"${zeigeLinie ? "" : " hidden"}>
@@ -3423,7 +3682,7 @@
       el("saeulen-m-stapeln").setAttribute("aria-pressed", String(lpSaeulenModus === "stapeln"));
       el("saeulen-m-vergleichen").setAttribute("aria-pressed", String(lpSaeulenModus === "vergleichen"));
       el("saeulen-m-stapeln").disabled = el("saeulen-m-vergleichen").disabled = !ansichtSaeulen;
-      el("saeulen-ansichtgruppe").hidden = !!team.wuerfel; // Becher mit Wasser passen nicht zu Würfeln
+      el("saeulen-ansichtgruppe").hidden = !!team.max; // Becher mit Wasser passen nicht zu Würfeln und Weiten
       el("saeulen-a-becher").setAttribute("aria-pressed", String(!ansichtSaeulen));
       el("saeulen-a-saeulen").setAttribute("aria-pressed", String(ansichtSaeulen));
 
@@ -3480,7 +3739,7 @@
     function lpSaeuleTippen(i) {
       const st = LP_STATIONEN[lpSchritt];
       const saeulen = lpSaeulenIst();
-      if (!st.interaktiv || alleGleich(saeulen)) return;
+      if (!st.interaktiv || (!st.ungleich && alleGleich(saeulen))) return;
       const n = lpTeam().namen;
       if (lpSaeulenModus === "vergleichen") {
         const p = lpVergleich.indexOf(i);
@@ -3508,7 +3767,8 @@
           lpSaeulenTeams[lpTeamKey()] = neu;
           lpSaeulenHand = null;
           lpGestapelt = true;
-          lpSaeulenMeldung = hoeheVon > hoeheNach + 1 ? "Gut! Die Säulen sind jetzt näher beieinander."
+          lpSaeulenMeldung = st.ungleich ? "Jetzt sind die Säulen verschieden hoch. Zähle nach: Ist es zusammen noch gleich viel?" // Ziel ist hier „verschieden“
+            : hoeheVon > hoeheNach + 1 ? "Gut! Die Säulen sind jetzt näher beieinander."
             : hoeheVon === hoeheNach + 1 ? "Die beiden haben nur getauscht. Nimm lieber von einer Säule, die viel höher ist."
             : "Jetzt ist der Unterschied größer. Nimm ein Kästchen von einer hohen Säule und leg es auf eine niedrige.";
         }
@@ -3585,6 +3845,7 @@
       document.body.classList.toggle("lp-breit", !!st.breit); // Station nutzt die volle Breite (keine Szene daneben)
       // Würfel-Säulen: 10 statt 20 Kästchen Höhe, dafür größere Kästchen (Heft Wettbewerb 2)
       document.body.classList.toggle("lp-wuerfel", st.zeige === "saeulen" && !!WUERFEL_TEAMS[st.team]);
+      document.body.classList.toggle("lp-schnippen", st.zeige === "saeulen" && !!SCHNIPPEN_TEAMS[st.team]); // 30 Zeilen
       // Was zeigt die Station: Waage, Teams oder nichts
       for (const z of ["waage", "teams", "saeulen", "keins"]) document.body.classList.toggle("lp-zeige-" + z, st.zeige === z);
       // Summen-Badges verstecken, wenn die Station es verlangt (Spoiler-Regel)
@@ -3730,7 +3991,7 @@
       } else {
         document.body.classList.remove("lp-pause");
         document.body.classList.remove("lp-summe-aus");
-        document.body.classList.remove("lp-zeige-waage", "lp-zeige-teams", "lp-zeige-saeulen", "lp-zeige-keins", "lp-wuerfel");
+        document.body.classList.remove("lp-zeige-waage", "lp-zeige-teams", "lp-zeige-saeulen", "lp-zeige-keins", "lp-wuerfel", "lp-schnippen");
         let gespeichert = null;
         try { gespeichert = sessionStorage.getItem("mw_stufe"); } catch (e) { /* kein Speicher */ }
         const ziel = gespeichert === "experte" ? "experte" : "anfaenger";
