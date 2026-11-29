@@ -711,6 +711,10 @@
     @media (orientation: landscape) and (min-width: 900px) {
       body.lernpfad main { grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); }
       body.lernpfad .lp-rahmen { grid-column: 1; grid-row: 1; }
+      /* Stationen ohne Szene rechts (Feld "breit"), z. B. das Tor mit Antwortfeld und Sätzen: volle Breite */
+      body.lernpfad.lp-breit .lp-rahmen { grid-column: 1 / -1; }
+      body.lernpfad.lp-breit .lp-tipp-liste { display: grid; grid-template-columns: 1fr 1fr; }
+      body.lernpfad.lp-breit .lp-zugang-text { min-height: 52px; }
       body.lernpfad .waage-buehne, body.lernpfad .saeulen-buehne, body.lernpfad .teams-grid { grid-column: 2; grid-row: 1; }
       body.lernpfad .teams-grid { grid-template-columns: 1fr; }
     }
@@ -804,6 +808,8 @@
     .uebung-regler button:hover, .uebung-knopf:hover { opacity: 1; }
     .uebung-regler button:focus-visible, .uebung-knopf:focus-visible { outline: 4px solid var(--wasser-rand); outline-offset: 2px; }
     body.uebung .student-input-section { display: none; }
+    /* Im Üben stören Lehrkraft-Presets, Einleitung und Stufenwahl (die Übung läuft im Anfängermodus) */
+    body.uebung .lehrkraft-presets, body.uebung header .intro, body.uebung .stufe-box { display: none; }
     body.uebung:not(.uebung-geschaetzt) .ausgleich-badge,
     body.uebung:not(.uebung-geschaetzt) #info-box { display: none; }
     /* Auch die Summe bleibt bis zur Festlegung verborgen: Summe geteilt durch Anzahl wäre sonst keine Schätzung mehr
@@ -812,6 +818,12 @@
     body.uebung:not(.uebung-geschaetzt):not(.uebung-summe) #sum-m { visibility: hidden; }
     .uebung-tipp-knopf { background: var(--holz); color: var(--text); }
     .uebung-tipp-knopf:disabled { background: var(--flaeche); color: var(--text-leise); cursor: default; }
+
+    /* Tor zum Freien Labor: Antwortfeld und Sätze zum Antippen */
+    .lp-zugang-label { margin: 6px 0 4px 0; font-weight: 700; font-size: 0.95rem; }
+    .lp-zugang-text { width: 100%; box-sizing: border-box; min-height: 64px; padding: 8px 10px; border: 3px solid var(--kontur); border-radius: 14px; background: var(--card); color: var(--text); font: inherit; font-size: 1.05rem; resize: vertical; }
+    .lp-zugang-text:focus-visible { outline: 4px solid var(--wasser-rand); outline-offset: 2px; }
+    body.lernpfad .lp-bausteine .lp-option { font-size: 0.95rem; text-align: left; }
 
     /* Einführung: Teamkarten mit Namen. Unicorns durchgezogener, Mathe-Asse gestrichelter Rand (nicht nur Farbe). */
     .lp-teamkarten { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 8px 0; }
@@ -1162,7 +1174,7 @@
       </div>
       <p class="willkommen-klein">Am besten zu zweit oder zu dritt: Vergleicht eure Ideen.</p>
       <div class="willkommen-labor">
-        <button class="lp-knopf labor-klein" onclick="modusWaehlen('labor')">Freies Labor (für Lehrkräfte)</button>
+        <button class="lp-knopf labor-klein" onclick="lehrkraftLabor()">Freies Labor (für Lehrkräfte)</button>
       </div>
     </div>
   </div>
@@ -1355,6 +1367,51 @@
       return werte.length ? (Math.min(...werte) + Math.max(...werte)) / 2 : null;
     }
 
+    // ===== Zugang zum Freien Labor =====
+    // Frage: "Was haben wir über den Ausgleichswert gelernt? Wie kann man ihn noch nennen?"
+    // Antwort als Freitext/Diktat oder per Satzbausteine. Schlagwörter in Gruppen (Kleinbuchstaben, Wortstämme).
+    // Das Wort "Ausgleichswert" selbst zählt nie (die Frage nennt es schon); "ausgleich" ist deshalb kein Stamm.
+    // Auch häufige Tippfehler werden getroffen (durschnitt, gleichfiel, mittelwehrt), das Wort "unfair" zählt nicht als "fair".
+    const ZUGANG_SCHLAGWOERTER = {
+      gleich: ["gleich viel", "gleichviel", "gleichv", "gleichf", "gleich hoch", "gleichmäßig", "gleichmaessig", "gerecht", "fair", "verteil", "aufgeteilt"],
+      rechnung: ["teilt", "teilen", "dividier", "summe", "zusammen", "anzahl", "rechn"],
+      proKind: ["jedes kind", "jedem kind", "jeder", "pro kind", "für jeden", "fuer jeden", "auf jeden"],
+      name: ["durchsch", "durschn", "durchn", "mittelw"]
+    };
+
+    // Sätze zum Antippen (gemischt). "falsch" = passt nicht zum Ausgleichswert (falscher Name, Mitte, Summe).
+    // Die falschen Sätze enthalten selbst kein Schlagwort. Der Name steht als Auswahl zwischen drei Namen, damit er
+    // nicht schon als einziger Satz die Lösung verrät.
+    const ZUGANG_BAUSTEINE = [
+      { id: "rechnung", text: "Man rechnet: Summe geteilt durch die Anzahl.", gruppe: "rechnung" },
+      { id: "hoechstwert", text: "Man sagt auch Höchstwert.", falsch: true },
+      { id: "name", text: "Man sagt auch Durchschnitt.", gruppe: "name" },
+      { id: "gleich", text: "Wenn alle gleich viel hätten, wäre es dieser Wert.", gruppe: "gleich" },
+      { id: "addiert", text: "Man addiert alle Werte.", falsch: true },
+      { id: "kind", text: "Das bekäme jedes Kind, wenn gerecht verteilt wird.", gruppe: "proKind" },
+      { id: "haeufig", text: "Man sagt auch häufigster Wert.", falsch: true },
+      { id: "mitte", text: "Es ist der Wert in der Mitte.", falsch: true }
+    ];
+
+    // Prüft eine Antwort (Text plus angetippte Satzbausteine). Zugang bei mindestens zwei der drei Bedeutungsgruppen
+    // (gleich, rechnung, proKind) UND einem Namen (name), und wenn kein falscher Baustein dabei ist.
+    // fehlt nennt, was noch fehlt ("bedeutung", "name"), ohne die Lösung zu verraten.
+    function pruefeZugang(text = "", bausteinIds = []) {
+      const gewaehlt = ZUGANG_BAUSTEINE.filter((b) => (bausteinIds || []).includes(b.id));
+      const falsch = gewaehlt.some((b) => b.falsch);
+      const gesamt = [String(text || ""), ...gewaehlt.map((b) => b.text)].join(" ").toLowerCase().replace(/unfair/g, " ");
+      const gruppen = {};
+      for (const [k, staemme] of Object.entries(ZUGANG_SCHLAGWOERTER)) gruppen[k] = staemme.some((s) => gesamt.includes(s));
+      // Die vollständige Rechnung (teilen UND Summe/Anzahl) zählt doppelt: "Summe geteilt durch Anzahl" ist eine volle Bedeutung
+      const volleRechnung = ["teilt", "teilen", "dividier"].some((s) => gesamt.includes(s))
+        && ["summe", "zusammen", "anzahl"].some((s) => gesamt.includes(s));
+      const bedeutung = ["gleich", "rechnung", "proKind"].filter((k) => gruppen[k]).length + (volleRechnung ? 1 : 0);
+      const fehlt = [];
+      if (bedeutung < 2) fehlt.push("bedeutung");
+      if (!gruppen.name) fehlt.push("name");
+      return { ok: !falsch && fehlt.length === 0, falsch, bedeutung, name: gruppen.name, fehlt, gruppen };
+    }
+
     // Schätz-Regler (Plus/Minus) im Übungs-Modus des Labors: ein Schritt hoch (richtung 1) oder runter (-1),
     // bleibt zwischen min und max, rundet auf eine Dezimalstelle (keine Fließkomma-Reste). null bei ungültigem Wert.
     function schaetzSchritt(wert, richtung, schritt = 1, min = 0, max = MAX_ML) {
@@ -1431,7 +1488,7 @@
       { id: "fair",      name: "Fair machen",      symbol: "⚖️" },
       { id: "wort",      name: "Neues Wort",       symbol: "🔤" },
       { id: "sieger",    name: "Wer gewinnt?",     symbol: "🏆" },
-      { id: "ueben",     name: "Üben",             symbol: "🧪" },
+      { id: "ueben",     name: "Labor",            symbol: "🧪" },
       { id: "wuerfel",   name: "Würfel",           symbol: "🎲" }
     ];
 
@@ -1454,7 +1511,7 @@
                     waageNeigung, umgiessen, stapleUm, alleGleich, siegerTeam, summeTaeuscht,
                     TEAMS, haeufigsterWert, mitteMinMax, ETAPPEN, etappenStatus, sichtbareEtappen,
                     wertNachRegel, siegerNachRegel, vermutungAuswertung, schaetzArt, schaetzOptionen,
-                    schaetzSchritt, uebungAuswertung };
+                    schaetzSchritt, uebungAuswertung, ZUGANG_SCHLAGWOERTER, ZUGANG_BAUSTEINE, pruefeZugang };
     /* LOGIC-END */
 
     // Start-Presets angepasst, damit die Summen glatt durch die Kinder-Anzahl teilbar sind!
@@ -2598,6 +2655,20 @@
           : lpAntworten.wertFair === undefined ? "Wähle zuerst eine Antwort." : "Probiere es noch einmal."
       },
       {
+        // Das zweite Wort für den Ausgleichswert (Heft: "Durchschnitt"). Kurz, damit das Tor am Ende davon lebt,
+        // dass das Kind es sich merkt und in eigenen Worten sagt.
+        etappe: "ueben",
+        zeige: "keins",
+        titel: "Noch ein Name",
+        pause: true,
+        summe: "nein",
+        auftrag: () => "",
+        inhalt: () => `
+          <p>Der Ausgleichswert hat noch einen Namen: <strong>Durchschnitt</strong>.</p>
+          <p class="lp-erklaerung">Beide Wörter meinen dasselbe.</p>`,
+        sperre: () => null
+      },
+      {
         // Etappe "Üben": Das Freie Labor ersetzt den Link "Ausgleichen" aus dem Heft. Der Besuch ist freiwillig.
         etappe: "ueben",
         zeige: "keins",
@@ -2606,6 +2677,24 @@
         auftrag: () => "Im Labor kannst du selbst <strong>schätzen</strong> und prüfen. Du kannst hier üben oder gleich weitergehen.",
         inhalt: () => `<div class="button-row"><button class="lp-knopf" onclick="lpZumLabor()">Zum Freien Labor</button></div>`,
         sperre: () => null
+      },
+      {
+        // Tor zum Freien Labor: Die Antwort (Text oder angetippte Sätze) wird mit pruefeZugang auf Schlagwörter geprüft.
+        // Gestufte Tipps statt "ich weiß nicht". Der Text bleibt im Speicher und wird nicht verschickt.
+        etappe: "ueben",
+        zeige: "keins",
+        titel: "Tor zum Freien Labor",
+        summe: "nein",
+        breit: true,
+        // Tipps verweisen nur auf Sichtbares (die Sätze unten) oder auf das eigene Tun, nicht auf Säulen oder Seiten von vorher.
+        // Nur der letzte Tipp nennt den Namen wörtlich.
+        tipps: ["Denk an das Umstapeln vorhin: Wie viel hatte am Ende jedes Kind? Unten kannst du Sätze antippen.",
+                "Wie rechnet man den Ausgleichswert aus? Einer der Sätze unten passt dazu.",
+                "Das andere Wort für den Ausgleichswert ist Durchschnitt."],
+        geloest: () => !!lpAntworten.zugangOk,
+        auftrag: () => "Was haben wir über den Ausgleichswert gelernt? Wie kann man ihn noch nennen?",
+        inhalt: () => lpZugangHtml(),
+        sperre: () => lpAntworten.zugangOk ? null : "Beantworte zuerst die Frage."
       },
       {
         etappe: "ueben",
@@ -2645,6 +2734,61 @@
           : `<p class="lp-rueckmeldung nochmal">↻ ${lpNochmalText(textNochmal, gewaehlt)}</p>`;
       }
       return `<div class="lp-optionen">${knoepfe}</div><div aria-live="polite">${rueckmeldung}</div>`;
+    }
+
+    // ===== Tor zum Freien Labor =====
+    function htmlEscape(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function lpZugangText(wert) { lpAntworten.zugangText = wert; } // nur merken, nicht neu zeichnen (sonst springt der Cursor)
+
+    function lpZugangBaustein(id) {
+      const liste = lpAntworten.zugangBausteine || [];
+      lpAntworten.zugangBausteine = liste.includes(id) ? liste.filter((x) => x !== id) : [...liste, id];
+      lpAntworten.zugangRueck = "";
+      lpZeigen();
+      const knopf = document.querySelector(`[data-baustein="${id}"]`);
+      if (knopf) knopf.focus();
+    }
+
+    function lpZugangPruefen() {
+      const r = pruefeZugang(lpAntworten.zugangText || "", lpAntworten.zugangBausteine || []);
+      lpAntworten.zugangOk = r.ok;
+      if (r.ok) {
+        lpAntworten.zugangRueck = "Sehr gut! Jetzt darfst du ins Freie Labor.";
+        laborFreischalten();
+      } else {
+        lpAntworten.zugangVersuche = (lpAntworten.zugangVersuche || 0) + 1;
+        if (r.falsch) {
+          lpAntworten.zugangRueck = "Du hast einen Satz angetippt, der nicht zum Ausgleichswert passt. Lies die Sätze noch einmal.";
+        } else if (r.fehlt.length === 2) {
+          lpAntworten.zugangRueck = "Gut angefangen! Was bedeutet der Ausgleichswert? Und wie heißt er noch?";
+        } else if (r.fehlt[0] === "name") {
+          lpAntworten.zugangRueck = "Gut! Und wie kann man den Ausgleichswert noch nennen?";
+        } else {
+          lpAntworten.zugangRueck = "Gut! Beschreibe noch genauer, was der Ausgleichswert bedeutet.";
+        }
+        // Ausweg nach mehreren Fehlversuchen: nicht in der Sackgasse stehen lassen
+        if (lpAntworten.zugangVersuche >= 3) lpAntworten.zugangRueck += " Du kommst nicht weiter? Nimm den Tipp-Knopf oder frag deine Lehrkraft.";
+      }
+      lpZeigen();
+    }
+
+    function lpZugangHtml() {
+      const gewaehlt = lpAntworten.zugangBausteine || [];
+      const chips = ZUGANG_BAUSTEINE.map((b) => {
+        const an = gewaehlt.includes(b.id);
+        return `<button type="button" class="lp-option lp-baustein" data-baustein="${b.id}" aria-pressed="${an}" onclick="lpZugangBaustein('${b.id}')">${an ? "● " : "○ "}${b.text}</button>`;
+      }).join("");
+      const rueck = lpAntworten.zugangRueck
+        ? `<p class="lp-rueckmeldung ${lpAntworten.zugangOk ? "richtig" : "nochmal"}">${lpAntworten.zugangOk ? "✓" : "↻"} ${lpAntworten.zugangRueck}</p>` : "";
+      return `<label class="lp-zugang-label" for="zugang-text">Schreibe oder diktiere deine Antwort:</label>
+        <textarea id="zugang-text" class="lp-zugang-text" rows="2" oninput="lpZugangText(this.value)" placeholder="Ich habe gelernt, dass …">${htmlEscape(lpAntworten.zugangText || "")}</textarea>
+        <p class="lp-zugang-label">Oder tippe passende Sätze an:</p>
+        <div class="lp-optionen lp-bausteine" role="group" aria-label="Sätze zum Antippen">${chips}</div>
+        <div class="button-row"><button type="button" class="lp-knopf" onclick="lpZugangPruefen()">Antwort prüfen</button></div>
+        <div aria-live="polite">${rueck}</div>`;
     }
 
     // Greift die Vermutung vom Schulfest ("Wer hat wohl gewonnen?") auf, wenn das Ergebnis feststeht.
@@ -2970,6 +3114,7 @@
       document.body.classList.toggle("lp-pause", !!st.pause);
       document.body.setAttribute("data-lp-etappe", st.etappe); // für Regeln, die nur in bestimmten Etappen gelten
       document.body.classList.toggle("lp-badge-aus", !!(st.badgeAus && st.badgeAus())); // Station verlangt: Ausgleichswert-Abzeichen aus
+      document.body.classList.toggle("lp-breit", !!st.breit); // Station nutzt die volle Breite (keine Szene daneben)
       // Was zeigt die Station: Waage, Teams oder nichts
       for (const z of ["waage", "teams", "saeulen", "keins"]) document.body.classList.toggle("lp-zeige-" + z, st.zeige === z);
       // Summen-Badges verstecken, wenn die Station es verlangt (Spoiler-Regel)
@@ -3053,6 +3198,34 @@
     const TITEL_LERNPFAD = "Mathewelt: Auf dem Schulfest";
     const TITEL_LABOR = "Mathewelt – Wasser aufteilen";
 
+    // Zugang zum Freien Labor: Kinder öffnen es über das "Tor" am Ende des Lernpfads (pruefeZugang). Die Lehrkraft kommt
+    // über das Willkommensfenster hinein. Gilt nur für diese Sitzung (kein Speichern, nach dem Neuladen wieder zu).
+    let laborFrei = false;
+
+    function laborKnopfAktualisieren() {
+      const b = document.getElementById("btn-modus");
+      if (modus === "lernpfad") {
+        b.disabled = !laborFrei;
+        b.textContent = laborFrei ? "Zum Freien Labor" : "🔒 Freies Labor";
+        b.setAttribute("aria-label", laborFrei ? "Zum Freien Labor" : "Freies Labor, noch gesperrt. Es öffnet sich am Ende des Lernpfads.");
+      } else {
+        b.disabled = false;
+        b.textContent = "Zum Lernpfad";
+        b.removeAttribute("aria-label");
+      }
+    }
+
+    function laborFreischalten() {
+      laborFrei = true;
+      laborKnopfAktualisieren();
+    }
+
+    // Lehrkraft-Zugang aus dem Willkommensfenster
+    function lehrkraftLabor() {
+      laborFrei = true;
+      modusWaehlen("labor");
+    }
+
     function modusWaehlen(neu, behalten = false) {
       const uebungAn = neu === "labor" && uebungStartet;
       uebungStartet = false;
@@ -3063,7 +3236,7 @@
       try { sessionStorage.setItem("mw_modus", neu); } catch (e) { /* Speichern nicht möglich: egal */ }
       document.getElementById("willkommen").hidden = true;
       document.body.classList.toggle("lernpfad", neu === "lernpfad");
-      document.getElementById("btn-modus").textContent = neu === "lernpfad" ? "Zum Freien Labor" : "Zum Lernpfad";
+      laborKnopfAktualisieren();
       if (neu === "lernpfad") {
         // Lernpfad startet immer mit den Startmengen von Aufgabe 1
         pipetteBuffer = 0;
@@ -3103,13 +3276,16 @@
     }
 
     function modusWechseln() {
-      modusWaehlen(modus === "lernpfad" ? "labor" : "lernpfad");
+      if (modus === "lernpfad" && !laborFrei) return; // das Labor ist noch zu (Tor am Ende des Lernpfads)
+      // Aus dem Üben im Labor setzt der Kopfknopf den Lernpfad an der alten Stelle fort (wie "Zurück zum Lernpfad")
+      modusWaehlen(modus === "lernpfad" ? "labor" : "lernpfad", uebung.aktiv);
     }
 
     function lpStart() {
       let gespeichert = null;
       try { gespeichert = sessionStorage.getItem("mw_modus"); } catch (e) { /* kein Speicher */ }
-      if (gespeichert === "lernpfad" || gespeichert === "labor") {
+      // Das Labor wird nach dem Neuladen nicht automatisch geöffnet (Zugang gilt nur für die Sitzung im Speicher)
+      if (gespeichert === "lernpfad" || (gespeichert === "labor" && laborFrei)) {
         modusWaehlen(gespeichert);
       } else {
         // Hinter dem Willkommensfenster soll nichts durchscheinen (Labor-Text nennt schon den Ausgleichswert)

@@ -232,6 +232,106 @@ if (L) {
       });
     });
 
+    // Zugang zum Freien Labor: Antwort auf "Was haben wir über den Ausgleichswert gelernt? Wie kann man ihn noch nennen?"
+    // Schlagwörter in vier Gruppen: gleich (gerecht, gleich viel), rechnung, proKind, name (Durchschnitt, Mittelwert).
+    // Zugang bei mindestens zwei Bedeutungsgruppen UND einem Namen. Der Text bleibt im Speicher, nichts wird geschickt.
+    describe("pruefeZugang und ZUGANG_BAUSTEINE", () => {
+      it("gute Antwort in eigenen Worten: gleich viel, Summe geteilt durch Anzahl, Durchschnitt", () => {
+        const r = L.pruefeZugang("Alle haben gleich viel. Man rechnet die Summe geteilt durch die Anzahl. Das heißt auch Durchschnitt.");
+        assert.equal(r.ok, true);
+        assert.deepEqual(r.fehlt, []);
+      });
+      it("Mittelwert zählt als Name, Groß- und Kleinschreibung egal", () => {
+        assert.equal(L.pruefeZugang("JEDES KIND hat GLEICH VIEL, das ist der MITTELWERT").ok, true);
+      });
+      it("Wortstämme: gerecht verteilt, Durchschnittswert", () => {
+        assert.equal(L.pruefeZugang("man verteilt gerecht auf jeden, Durchschnittswert").ok, true);
+      });
+      it("Umlaute: gleichmäßig", () => {
+        assert.equal(L.pruefeZugang("gleichmäßig, jedes Kind, Durchschnitt").ok, true);
+      });
+      it("ohne Namen: kein Zugang, es fehlt der Name", () => {
+        const r = L.pruefeZugang("Jedes Kind hat gleich viel, Summe geteilt durch Anzahl");
+        assert.equal(r.ok, false);
+        assert.deepEqual(r.fehlt, ["name"]);
+      });
+      it("nur eine Bedeutungsgruppe plus Name: kein Zugang, es fehlt die Bedeutung", () => {
+        const r = L.pruefeZugang("Das ist der Durchschnitt, alle haben gleich viel");
+        assert.equal(r.ok, false);
+        assert.deepEqual(r.fehlt, ["bedeutung"]);
+      });
+      it("das Wort Ausgleichswert allein reicht nicht (die Frage nennt es schon)", () => {
+        const r = L.pruefeZugang("Der Ausgleichswert ist der Ausgleichswert.");
+        assert.equal(r.ok, false);
+        assert.deepEqual(r.fehlt, ["bedeutung", "name"]);
+      });
+      it("leere Eingabe, nur Leerzeichen und fehlende Eingabe: kein Zugang, kein Absturz", () => {
+        assert.equal(L.pruefeZugang("").ok, false);
+        assert.equal(L.pruefeZugang("   ").ok, false);
+        assert.equal(L.pruefeZugang().ok, false);
+        assert.equal(L.pruefeZugang(undefined, undefined).ok, false);
+      });
+      it("Rückgabe nennt die getroffenen Gruppen", () => {
+        const r = L.pruefeZugang("gleich viel und Durchschnitt");
+        assert.equal(r.gruppen.gleich, true);
+        assert.equal(r.gruppen.name, true);
+        assert.equal(r.gruppen.rechnung, false);
+      });
+      it("Die Rechnung vollständig (geteilt UND Summe/Anzahl) zählt als volle Bedeutung, mit Namen genügt sie", () => {
+        assert.equal(L.pruefeZugang("Summe geteilt durch die Anzahl, das ist der Durchschnitt").ok, true);
+        assert.equal(L.pruefeZugang("man teilt alles durch die Anzahl der Kinder, Mittelwert").ok, true);
+      });
+      it("Nur ein Teil der Rechnung (nur geteilt oder nur Summe) reicht allein nicht", () => {
+        assert.equal(L.pruefeZugang("geteilt, Durchschnitt").ok, false);
+        assert.equal(L.pruefeZugang("die Summe, Durchschnitt").ok, false);
+      });
+      it("Tippfehler werden toleriert (Durschnitt, gleichfiel, Mittelwehrt)", () => {
+        assert.equal(L.pruefeZugang("gleichfiel, jedes Kind, Durschnitt").ok, true);
+        assert.equal(L.pruefeZugang("gleichviel, jedes Kind, Mittelwehrt").ok, true);
+      });
+      it("\"unfair\" zählt nicht als \"fair\"", () => {
+        const r = L.pruefeZugang("unfair, jedes Kind, Durchschnitt");
+        assert.equal(r.gruppen.gleich, false);
+        assert.equal(r.ok, false);
+      });
+      it("Bausteine: die vier richtigen Sätze zusammen geben Zugang", () => {
+        const richtig = L.ZUGANG_BAUSTEINE.filter((b) => !b.falsch).map((b) => b.id);
+        assert.equal(richtig.length, 4);
+        assert.equal(L.pruefeZugang("", richtig).ok, true);
+      });
+      it("Bausteine: zwei Bedeutungssätze plus Name genügen", () => {
+        const id = (g) => L.ZUGANG_BAUSTEINE.find((b) => b.gruppe === g).id;
+        assert.equal(L.pruefeZugang("", [id("gleich"), id("proKind"), id("name")]).ok, true);
+      });
+      it("Bausteine: ohne den Namens-Satz kein Zugang", () => {
+        const id = (g) => L.ZUGANG_BAUSTEINE.find((b) => b.gruppe === g).id;
+        assert.equal(L.pruefeZugang("", [id("gleich"), id("rechnung"), id("proKind")]).ok, false);
+      });
+      it("Bausteine: ein falscher Satz verhindert den Zugang, auch bei sonst richtiger Antwort", () => {
+        const richtig = L.ZUGANG_BAUSTEINE.filter((b) => !b.falsch).map((b) => b.id);
+        const falsch = L.ZUGANG_BAUSTEINE.find((b) => b.falsch).id;
+        const r = L.pruefeZugang("", [...richtig, falsch]);
+        assert.equal(r.ok, false);
+        assert.equal(r.falsch, true);
+      });
+      it("Bausteine: falsche Sätze enthalten selbst kein Schlagwort", () => {
+        for (const b of L.ZUGANG_BAUSTEINE.filter((x) => x.falsch)) {
+          const r = L.pruefeZugang(b.text);
+          assert.equal(Object.values(r.gruppen).some(Boolean), false, b.text);
+        }
+      });
+      it("Bausteine: richtige Sätze treffen ihre Gruppe und haben eindeutige Ids", () => {
+        for (const b of L.ZUGANG_BAUSTEINE.filter((x) => !x.falsch)) {
+          assert.equal(L.pruefeZugang(b.text).gruppen[b.gruppe], true, b.text);
+        }
+        const ids = L.ZUGANG_BAUSTEINE.map((b) => b.id);
+        assert.equal(new Set(ids).size, ids.length);
+      });
+      it("Bausteine: unbekannte Ids werden ignoriert", () => {
+        assert.equal(L.pruefeZugang("", ["gibtsnicht"]).ok, false);
+      });
+    });
+
     // Üben im Freien Labor: Schätz-Regler und Auswertung der Schätzung
     describe("schaetzSchritt und uebungAuswertung", () => {
       it("schaetzSchritt: +1 und -1", () => {

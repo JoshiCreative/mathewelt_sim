@@ -131,6 +131,10 @@ Anzeige oben: eine **Etappenleiste mit Symbolen** statt „Teil 1, 2, 3". Wettbe
 - Der Heft-Satz „Dabei lernt ihr einen neuen Begriff kennen – den Durchschnitt“ fehlt bewusst: „Durchschnitt“ kommt erst ab Heft-Aufgabe 3. Der Hinweis zur Kleingruppe steht klein im Willkommensfenster.
 - Offen: Vorlesen-Knopf für die neuen Seiten (Dezember).
 
+## Umbau Freies Labor, Teilschritt A: Durchschnitt und Tor (15.11.2026)
+- Erledigt: Station „Noch ein Name“ (Durchschnitt), „Tor zum Freien Labor“ mit Frage, Freitext oder acht Sätzen zum Antippen (vier richtig, vier falsch, der Name als Wahl zwischen Durchschnitt, Höchstwert, häufigster Wert), `pruefeZugang` im LOGIC-Block (Schlagwortgruppen, Tippfehler, „unfair“ zählt nicht, volle Rechnung zählt doppelt), drei gestufte Tipps, Ausweg nach drei Fehlversuchen. Das Labor ist für Kinder bis zum Tor gesperrt (Kopfknopf 🔒), Lehrkraft über das Willkommensfenster. 205 Tests grün, im Browser geprüft.
+- **Offen:** (1) Der Lehrkraft-Knopf im Willkommensfenster ist für Kinder sichtbar, die Sperre ist nur didaktisch. Idee: Code oder langes Drücken. (2) Die Namensfrage ist nach „Noch ein Name“ Wiedererkennen. (3) Nicht committet, nicht am iPad geprüft. (4) Teilschritt B (teamfreier Tisch, Auswertungsblock raus, `CLAUDE.md`-Regel „Pipette innerhalb eines Tischs“) und C (Übung auf einem Tisch) stehen noch aus; Schüler-Code und Protokoll warten auf die PH.
+
 ## Reihenfolge und Arbeitsweise
 - Jeder Schritt: Test zuerst (rot), dann bauen (grün), `npm test` mit Anzahl nennen, ein Thema pro Commit auf Deutsch.
 - Plan Mode bei allem über etwa 30 Zeilen Änderung (Schritte 2 bis 8). `entwickler` und `gui-designer` **nie gleichzeitig** an `index.html`.
