@@ -542,6 +542,79 @@ if (L) {
       });
     });
 
+    // Heft Wettbewerb 4 „Seilspringen“: Sprünge in einer Minute, Säulen wie beim Wasser bis 20 Kästchen
+    describe("SEIL_TEAMS (Heft Wettbewerb 4)", () => {
+      it("Schlüssel uj, mj, zj; Namen und Symbole wie in TEAMS", () => {
+        assert.deepEqual(Object.keys(L.SEIL_TEAMS).sort(), ["mj", "uj", "zj"]);
+        assert.deepEqual(L.SEIL_TEAMS.uj.namen, L.TEAMS.u.namen);
+        assert.deepEqual(L.SEIL_TEAMS.mj.namen, L.TEAMS.m.namen);
+        assert.deepEqual(L.SEIL_TEAMS.zj.namen, L.TEAMS.z.namen);
+        assert.equal(L.SEIL_TEAMS.uj.symbol, L.TEAMS.u.symbol);
+      });
+      it("Werte aus dem Heft: Unicorns 15,12,16,13 (Summe 56, Ø 14), Mathe-Asse 13,17,18,16,16 (Summe 80, Ø 16)", () => {
+        assert.deepEqual(L.SEIL_TEAMS.uj.start, [15, 12, 16, 13]);
+        assert.deepEqual(L.SEIL_TEAMS.mj.start, [13, 17, 18, 16, 16]);
+        assert.equal(L.summe(L.SEIL_TEAMS.uj.start), 56);
+        assert.equal(L.summe(L.SEIL_TEAMS.mj.start), 80);
+        assert.equal(L.ausgleichswert(L.SEIL_TEAMS.uj.start), 14);
+        assert.equal(L.ausgleichswert(L.SEIL_TEAMS.mj.start), 16);
+      });
+      it("Sieger sind die Mathe-Asse (siegerTeam gibt 1)", () => {
+        assert.equal(L.siegerTeam(L.SEIL_TEAMS.uj.start, L.SEIL_TEAMS.mj.start), 1);
+      });
+      it("Der Durchschnitt der Unicorns (14) kommt bei ihnen nicht als Wert vor und ist nicht der häufigste", () => {
+        assert.ok(!L.SEIL_TEAMS.uj.start.includes(14));
+        assert.equal(L.haeufigsterWert(L.SEIL_TEAMS.uj.start), null);
+      });
+      it("ZORRO startet mit 5 mal 13 (Summe 65, Ø 13)", () => {
+        assert.deepEqual(L.SEIL_TEAMS.zj.start, [13, 13, 13, 13, 13]);
+        assert.equal(L.summe(L.SEIL_TEAMS.zj.start), 65);
+      });
+      it("Jedes Team trägt max 20 (wie Wasser), einheit „Anz.“, einheitText „Sprünge“; alle Werte passen", () => {
+        for (const t of Object.values(L.SEIL_TEAMS)) {
+          assert.equal(t.max, 20);
+          assert.equal(t.einheit, "Anz.");
+          assert.equal(t.einheitText, "Sprünge");
+          assert.equal(t.start.length, t.namen.length);
+          assert.ok(Math.max(...t.start) <= t.max);
+        }
+      });
+      it("teamDaten findet die Seil-Teams", () => {
+        assert.equal(L.teamDaten("uj"), L.SEIL_TEAMS.uj);
+        assert.equal(L.teamDaten("zj"), L.SEIL_TEAMS.zj);
+      });
+    });
+
+    describe("Seilspringen rückwärts: SEIL_SUMMEN, PARTNER_WERTE, SEIL_PARTNER_OPTIONEN", () => {
+      it("Ø 13 bei 5 Kindern gibt 65, und 65 steht genau einmal in SEIL_SUMMEN, nicht am Rand, mit dem Durchschnitt 13 als Fehler", () => {
+        assert.equal(L.summeAusDurchschnitt(13, 5), 65);
+        const i = L.SEIL_SUMMEN.indexOf(65);
+        assert.equal(L.SEIL_SUMMEN.filter(x => x === 65).length, 1);
+        assert.ok(i > 0 && i < L.SEIL_SUMMEN.length - 1);
+        assert.ok(L.SEIL_SUMMEN.includes(13));
+        assert.equal(new Set(L.SEIL_SUMMEN).size, L.SEIL_SUMMEN.length);
+      });
+      it("Partnertausch: vier Werte 9, 11, 15, 16 (Summe 51) ergeben als fünften Wert 14, der unter ihnen nicht vorkommt", () => {
+        assert.deepEqual(L.PARTNER_WERTE, [9, 11, 15, 16]);
+        assert.equal(L.summe(L.PARTNER_WERTE), 51);
+        assert.equal(L.fehlenderWert(13, 5, L.PARTNER_WERTE, 20), 14);
+        assert.ok(!L.PARTNER_WERTE.includes(14));
+      });
+      it("SEIL_PARTNER_OPTIONEN: 14 genau einmal, nicht am Rand, mit dem Durchschnitt 13 als Fehler", () => {
+        const i = L.SEIL_PARTNER_OPTIONEN.indexOf(14);
+        assert.equal(L.SEIL_PARTNER_OPTIONEN.filter(x => x === 14).length, 1);
+        assert.ok(i > 0 && i < L.SEIL_PARTNER_OPTIONEN.length - 1);
+        assert.ok(L.SEIL_PARTNER_OPTIONEN.includes(13));
+        assert.equal(new Set(L.SEIL_PARTNER_OPTIONEN).size, L.SEIL_PARTNER_OPTIONEN.length);
+      });
+      it("nur eine Lösung: mit jedem anderen fünften Wert ändert sich der Durchschnitt", () => {
+        for (const x of [0, 5, 13, 15, 20]) {
+          assert.notEqual(L.ausgleichswert([...L.PARTNER_WERTE, x]), 13);
+        }
+        assert.equal(L.ausgleichswert([...L.PARTNER_WERTE, 14]), 13);
+      });
+    });
+
     describe("teamDaten", () => {
       it("findet Wasser-, Würfel- und Schnippen-Teams, sonst undefined", () => {
         assert.equal(L.teamDaten("u"), L.TEAMS.u);
@@ -832,9 +905,9 @@ if (L) {
     // Etappen der Lernpfad-Geschichte (Leiste oben): Reihenfolge, Status, Sichtbarkeit
     describe("ETAPPEN, etappenStatus und sichtbareEtappen", () => {
       const ids = ["fair", "wort", "sieger"];
-      it("ETAPPEN: acht Etappen in der Reihenfolge des Ablaufplans, mit Name und Symbol", () => {
+      it("ETAPPEN: neun Etappen in der Reihenfolge des Ablaufplans, mit Name und Symbol", () => {
         assert.deepEqual(L.ETAPPEN.map((e) => e.id),
-          ["schulfest", "streit", "fair", "wort", "sieger", "ueben", "wuerfel", "schnippen"]);
+          ["schulfest", "streit", "fair", "wort", "sieger", "ueben", "wuerfel", "schnippen", "seil"]);
         assert.ok(L.ETAPPEN.every((e) => e.name && e.symbol));
       });
       it("ETAPPEN: Namen und Ids sind eindeutig", () => {

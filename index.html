@@ -1407,8 +1407,20 @@
       ms: { name: TEAMS.m.name, symbol: TEAMS.m.symbol, namen: TEAMS.m.namen, start: [25, 23, 18, 19, 25], schnippen: true, max: SCHNIPPEN_ZEILEN, einheit: "cm" },
       zs: { name: TEAMS.z.name, symbol: TEAMS.z.symbol, namen: TEAMS.z.namen, start: [20, 20, 20, 20, 20], schnippen: true, max: SCHNIPPEN_ZEILEN, einheit: "cm" }
     };
-    // Daten eines Teams für die Säulen-Werkstatt (Wasser, Würfel oder Schnippen); sonst undefined
-    function teamDaten(key) { return TEAMS[key] || WUERFEL_TEAMS[key] || SCHNIPPEN_TEAMS[key]; }
+    // Heft Wettbewerb 4 „Seilspringen“: Sprünge in einer Minute, Säulen wie beim Wasser bis 20 Kästchen (1 Kästchen = 1 Sprung).
+    // ZORRO startet mit 5 mal 13 (Ø 13, Summe 65, Heft 4c). "einheitText" steht an den Karten, "einheit" an der Achse.
+    const SEIL_TEAMS = {
+      uj: { name: TEAMS.u.name, symbol: TEAMS.u.symbol, namen: TEAMS.u.namen, start: [15, 12, 16, 13], seil: true, max: 20, einheit: "Anz.", einheitText: "Sprünge" },
+      mj: { name: TEAMS.m.name, symbol: TEAMS.m.symbol, namen: TEAMS.m.namen, start: [13, 17, 18, 16, 16], seil: true, max: 20, einheit: "Anz.", einheitText: "Sprünge" },
+      zj: { name: TEAMS.z.name, symbol: TEAMS.z.symbol, namen: TEAMS.z.namen, start: [13, 13, 13, 13, 13], seil: true, max: 20, einheit: "Anz.", einheitText: "Sprünge" }
+    };
+    // Daten eines Teams für die Säulen-Werkstatt (Wasser, Würfel, Schnippen oder Seilspringen); sonst undefined
+    function teamDaten(key) { return TEAMS[key] || WUERFEL_TEAMS[key] || SCHNIPPEN_TEAMS[key] || SEIL_TEAMS[key]; }
+    // Heft 4d „Partnertausch“: Vier Werte sind genannt, der fünfte ist gesucht (Ø 13, Summe 65): 65 minus 51 ist 14.
+    const PARTNER_WERTE = [9, 11, 15, 16]; // die gesuchte 14 kommt unter den genannten Werten nicht vor
+    // Antwortzahlen mit Fehlertypen: 18 = 13 plus 5 (addiert), 13 = der Durchschnitt selbst, 52 = 13 mal 4 (falsche Anzahl)
+    const SEIL_SUMMEN = [18, 13, 65, 52];
+    const SEIL_PARTNER_OPTIONEN = [10, 14, 13, 18];
 
     // Rückwärts: Summe = Durchschnitt mal Anzahl. null bei ungültigen Angaben.
     function summeAusDurchschnitt(durchschnitt, anzahl) {
@@ -1661,7 +1673,8 @@
       { id: "sieger",    name: "Wer gewinnt?",     symbol: "🏆" },
       { id: "ueben",     name: "Labor",            symbol: "🧪" },
       { id: "wuerfel",   name: "Würfel",           symbol: "🎲" },
-      { id: "schnippen", name: "Schnippen",        symbol: "🎯" }
+      { id: "schnippen", name: "Schnippen",        symbol: "🎯" },
+      { id: "seil",      name: "Seilspringen",     symbol: "🤸" }
     ];
 
     // Status jeder Etappe in "ids" (in dieser Reihenfolge): "fertig", "aktiv" oder "offen".
@@ -1687,7 +1700,8 @@
                     GOLD_FUER_TREPPE, SPIEL_EBENEN, spielRunde, spielAufgabe, spielTipp, spielAntwort, spielTreppe,
                     UEBUNG_SAETZE, UEBUNG_START_SCHAETZUNG, uebungSatz,
                     WUERFEL_MAX, WUERFEL_ZEILEN, WUERFEL_TEAMS, ZORRO_OPTIONEN, fehlenderWert,
-                    SCHNIPPEN_ZEILEN, SCHNIPPEN_TEAMS, teamDaten, summeAusDurchschnitt, ZORRO_SUMMEN };
+                    SCHNIPPEN_ZEILEN, SCHNIPPEN_TEAMS, teamDaten, summeAusDurchschnitt, ZORRO_SUMMEN,
+                    SEIL_TEAMS, PARTNER_WERTE, SEIL_SUMMEN, SEIL_PARTNER_OPTIONEN };
     /* LOGIC-END */
 
     // Start-Presets angepasst, damit die Summen glatt durch die Kinder-Anzahl teilbar sind!
@@ -2369,6 +2383,7 @@
       for (const k of Object.keys(TEAMS)) alle[k] = TEAMS[k].start.slice();
       for (const k of Object.keys(WUERFEL_TEAMS)) alle[k] = WUERFEL_TEAMS[k].start.slice(); // Würfel-Stationen (uw, mw, zw)
       for (const k of Object.keys(SCHNIPPEN_TEAMS)) alle[k] = SCHNIPPEN_TEAMS[k].start.slice(); // Schnippen (us, ms, zs)
+      for (const k of Object.keys(SEIL_TEAMS)) alle[k] = SEIL_TEAMS[k].start.slice(); // Seilspringen (uj, mj, zj)
       return alle;
     }
     let lpSaeulenTeams = lpSaeulenStartAlle();
@@ -3230,7 +3245,6 @@
         zeige: "keins",
         titel: "Schnippen geschafft ✓",
         pause: true,
-        letzte: true,
         summe: "ja",
         auftrag: () => "",
         inhalt: () => `
@@ -3239,6 +3253,233 @@
           <p class="lp-erklaerung"><strong>Rechnen:</strong> alles zusammenzählen, geteilt durch die Zahl der Kinder.<br>
           ${TEAMS.u.name}: ${summe(SCHNIPPEN_TEAMS.us.start)} geteilt durch ${SCHNIPPEN_TEAMS.us.start.length} ist ${ausgleichswert(SCHNIPPEN_TEAMS.us.start)}.<br>
           ${TEAMS.m.name}: ${summe(SCHNIPPEN_TEAMS.ms.start)} geteilt durch ${SCHNIPPEN_TEAMS.ms.start.length} ist ${ausgleichswert(SCHNIPPEN_TEAMS.ms.start)}.</p>
+          <p>Ein Wettbewerb kommt noch. Tippe auf „Weiter“.</p>`,
+        sperre: () => null
+      },
+      {
+        // Etappe "Seilspringen" (Heft Wettbewerb 4): zeichnerisch und rechnerisch, Bedeutung deuten, ZORRO rückwärts, Partnertausch.
+        etappe: "seil",
+        zeige: "keins",
+        titel: "Seilspringen",
+        pause: true,
+        summe: "nein",
+        auftrag: () => "",
+        inhalt: () => `
+          <p>Beim <strong>Seilspringen</strong> zählt jedes Kind seine Sprünge in einer Minute.</p>
+          <p class="lp-erklaerung">Es treten wieder ${SEIL_TEAMS.uj.symbol} ${SEIL_TEAMS.uj.name} und ${SEIL_TEAMS.mj.symbol} ${SEIL_TEAMS.mj.name} an.</p>`,
+        sperre: () => null
+      },
+      {
+        // Vermutung: Jede Antwort darf weiter. Keine Summen, kein Durchschnitt auf der Seite (Spoiler-Regel).
+        etappe: "seil",
+        zeige: "keins",
+        titel: "Wer war besser?",
+        summe: "nein",
+        breit: true,
+        auftrag: () => "So viele Sprünge haben die Kinder geschafft. <strong>Welches Team war wohl besser?</strong>",
+        inhalt: () => lpWeitenKarten(["uj", "mj"]) + lpVermutung("seilVermutung",
+          ["🦄 Unicorns", "⭐ Mathe-Asse", "Beide gleich gut", "Ich bin nicht sicher"], [
+          "Du denkst, die Unicorns waren besser. Mal sehen, ob das stimmt.",
+          "Du denkst, die Mathe-Asse waren besser. Mal sehen, ob das stimmt.",
+          "Du denkst, beide waren gleich gut. Mal sehen, ob das stimmt.",
+          "Das ist ehrlich. Wir finden es gleich heraus."]),
+        sperre: () => lpAntworten.seilVermutung === undefined ? "Wähle zuerst eine Antwort." : null
+      },
+      {
+        // Heft 4a zeichnerisch: Säulen umstapeln, 1 Kästchen = 1 Sprung.
+        etappe: "seil",
+        zeige: "saeulen",
+        interaktiv: true,
+        team: "uj",
+        titel: "Sprünge umstapeln",
+        summe: "tipp",
+        tipps: ["Such einen Wert zwischen den hohen und den niedrigen Säulen.",
+                "Nimm das oberste Kästchen der höchsten Säule und leg es auf die niedrigste. Wiederhole das.",
+                "Verteile die Kästchen gerecht auf alle Kinder. Der Zähler hilft dir.",
+                "Eine gestrichelte Linie zeigt die Höhe, die am Ende alle Säulen haben."],
+        auftrag: () => `Das sind die ${SEIL_TEAMS.uj.name} ${SEIL_TEAMS.uj.symbol}. 1 Kästchen ist 1 Sprung. Stapel um, bis <strong>alle Säulen gleich hoch</strong> sind.`,
+        inhalt: () => "",
+        sperre: () => alleGleich(lpSaeulenIst()) ? null : "Stapel weiter, bis alle Säulen gleich hoch sind."
+      },
+      {
+        etappe: "seil",
+        zeige: "saeulen",
+        interaktiv: true,
+        team: "mj",
+        titel: "Jetzt die Mathe-Asse",
+        summe: "tipp",
+        tipps: ["Mach es genauso wie bei den Unicorns: Such einen Wert zwischen den hohen und den niedrigen Säulen.",
+                "Nimm das oberste Kästchen der höchsten Säule und leg es auf die niedrigste. Wiederhole das.",
+                "Verteile die Kästchen gerecht auf alle Kinder. Der Zähler hilft dir.",
+                "Eine gestrichelte Linie zeigt die Höhe, die am Ende alle Säulen haben."],
+        auftrag: () => `Jetzt die ${SEIL_TEAMS.mj.name} ${SEIL_TEAMS.mj.symbol}. Stapel <strong>genauso</strong> um, bis alle Säulen gleich hoch sind.`,
+        inhalt: () => "",
+        sperre: () => alleGleich(lpSaeulenIst()) ? null : "Stapel weiter, bis alle Säulen gleich hoch sind."
+      },
+      {
+        // Heft 4a rechnerisch: die passende Rechnung für die Unicorns wählen. Falsche Wege: falsche Anzahl, malnehmen.
+        etappe: "seil",
+        zeige: "keins",
+        titel: "Rechnen",
+        summe: "nein",
+        tipps: ["Zähle zuerst alle Sprünge der Unicorns zusammen. Wie viele Kinder sind es?",
+                "Zähle die Namen der Unicorns. Wie viele Kinder sind es?",
+                `Man teilt die Summe durch die Zahl der Kinder, hier durch ${SEIL_TEAMS.uj.start.length}.`],
+        geloest: () => lpAntworten.seilRechnung === 0,
+        auftrag: () => `Jetzt rechnen. Welche Rechnung gibt den Ausgleichswert (Durchschnitt) der ${SEIL_TEAMS.uj.name}?`,
+        inhalt: () => {
+          const z = SEIL_TEAMS.uj.start.join(" + ");
+          return lpFrage("seilRechnung",
+            [`${z}, geteilt durch ${SEIL_TEAMS.uj.start.length}`, `${z}, geteilt durch ${SEIL_TEAMS.uj.start.length + 1}`, `${z}, mal ${SEIL_TEAMS.uj.start.length}`], 0,
+            `Genau. ${summe(SEIL_TEAMS.uj.start)} geteilt durch ${SEIL_TEAMS.uj.start.length} ist ${ausgleichswert(SEIL_TEAMS.uj.start)}.`,
+            { 1: "Zähle die Unicorns noch einmal. Durch wie viele Kinder teilt man? Der Tipp-Knopf hilft dir.",
+              2: "Beim Ausgleichswert wird die Summe geteilt, nicht malgenommen. Wie verteilt man gerecht? Der Tipp-Knopf hilft dir." });
+        },
+        sperre: () => lpAntworten.seilRechnung === 0 ? null
+          : lpAntworten.seilRechnung === undefined ? "Wähle zuerst eine Antwort." : "Probiere es noch einmal."
+      },
+      {
+        // Sieger-Frage: Die Mathe-Asse gewinnen (16 gegen 14). Falsche Wege: höchster Wert, "gleich".
+        etappe: "seil",
+        zeige: "keins",
+        titel: "Fair vergleichen",
+        summe: "tipp",
+        tipps: ["Wie viele Sprünge hätte jedes Kind, wenn alle gleich oft springen?",
+                `Unicorns: ${summe(SEIL_TEAMS.uj.start)} Sprünge für ${SEIL_TEAMS.uj.start.length} Kinder. Mathe-Asse: ${summe(SEIL_TEAMS.mj.start)} für ${SEIL_TEAMS.mj.start.length} Kinder. Rechne: alles zusammen, geteilt durch die Kinder.`,
+                `Unicorns: ${ausgleichswert(SEIL_TEAMS.uj.start)} für jedes Kind. Mathe-Asse: ${ausgleichswert(SEIL_TEAMS.mj.start)} für jedes Kind. Welches Team hat mehr?`],
+        geloest: () => lpAntworten.seilSieger === siegerTeam(SEIL_TEAMS.uj.start, SEIL_TEAMS.mj.start),
+        auftrag: () => "Ihr habt beide Teams ausgeglichen. <strong>Welches Team war besser?</strong>",
+        inhalt: () => lpFrage("seilSieger", ["Unicorns", "Mathe-Asse", "Beide gleich gut"], siegerTeam(SEIL_TEAMS.uj.start, SEIL_TEAMS.mj.start),
+          `Genau. Wenn alle gleich oft springen, springt jedes Kind bei den Mathe-Assen ${ausgleichswert(SEIL_TEAMS.mj.start)} Mal und bei den Unicorns ${ausgleichswert(SEIL_TEAMS.uj.start)} Mal.`,
+          { 0: "Schau, wie viele Sprünge jedes Kind hätte, wenn alle gleich oft springen. Bei welchem Team ist das mehr? Der Tipp-Knopf hilft dir.",
+            2: "Schau noch einmal: Haben beide Teams denselben Wert, wenn alle gleich oft springen? Der Tipp-Knopf hilft dir." })
+          + (lpAntworten.seilSieger === siegerTeam(SEIL_TEAMS.uj.start, SEIL_TEAMS.mj.start) ? lpSeilVermutungText() : ""),
+        sperre: () => lpAntworten.seilSieger === siegerTeam(SEIL_TEAMS.uj.start, SEIL_TEAMS.mj.start) ? null
+          : lpAntworten.seilSieger === undefined ? "Wähle zuerst eine Antwort." : "Probiere es noch einmal."
+      },
+      {
+        // Heft 4b: Bedeutung des Durchschnitts in eigenen Worten (LZ4). Alle Sätze kurz und ähnlich lang.
+        // Der Wert 14 kommt bei den Unicorns nicht vor und ist nicht der häufigste Wert.
+        etappe: "seil",
+        zeige: "keins",
+        titel: "Was bedeutet 14?",
+        summe: "nein",
+        tipps: [`Die Unicorns haben ${SEIL_TEAMS.uj.start.join(", ")} Sprünge. Wer hat mehr, wer weniger als ${ausgleichswert(SEIL_TEAMS.uj.start)}?`,
+                `Hat ein Kind genau ${ausgleichswert(SEIL_TEAMS.uj.start)} Sprünge geschafft? Und wer ist das beste Kind?`,
+                "Der Durchschnitt sagt, was jedes Kind hätte, wenn alle gleich viele hätten."],
+        geloest: () => lpAntworten.seilBedeutung === 2,
+        auftrag: () => `Die Unicorns haben im Durchschnitt ${ausgleichswert(SEIL_TEAMS.uj.start)} Sprünge. <strong>Was bedeutet das?</strong>`,
+        inhalt: () => lpFrage("seilBedeutung",
+          [`Das beste Kind ist genau ${ausgleichswert(SEIL_TEAMS.uj.start)} Mal gesprungen`,
+           `Alle Kinder sind genau ${ausgleichswert(SEIL_TEAMS.uj.start)} Mal gesprungen`,
+           `Gleich verteilt wären es ${ausgleichswert(SEIL_TEAMS.uj.start)} für jedes Kind`], 2,
+          "Genau. Der Durchschnitt ist der Wert, den jedes Kind hätte, wenn alle gleich viele Sprünge hätten.",
+          { 0: `Das beste Kind hatte mehr, nämlich ${Math.max(...SEIL_TEAMS.uj.start)}. Der Durchschnitt ist nicht der Höchstwert. Was hätte jedes Kind bei gleicher Verteilung?`,
+            1: "Die Kinder sind verschieden oft gesprungen, kein Kind hatte genau diese Zahl. Was hätte jedes Kind bei gleicher Verteilung?" }),
+        sperre: () => lpAntworten.seilBedeutung === 2 ? null
+          : lpAntworten.seilBedeutung === undefined ? "Wähle zuerst eine Antwort." : "Probiere es noch einmal."
+      },
+      {
+        // Heft 4c, erster Teil: rückwärts. Durchschnitt 13 bei 5 Kindern gibt die Summe 65 (nur über die Tipps oder die Antwort).
+        etappe: "seil",
+        zeige: "keins",
+        titel: "Team ZORRO",
+        summe: "tipp",
+        tipps: ["Durchschnitt 13 heißt: Wenn alle gleich oft springen, springt jedes Kind 13 Mal. Wie viele Kinder sind es bei ZORRO?",
+                "ZORRO sind 5 Kinder mit je 13 Sprüngen. Rechne: 5 mal 13.",
+                "5 mal 13 ist 65. Zusammen sind es 65 Sprünge."],
+        geloest: () => lpAntworten.seilSumme === SEIL_SUMMEN.indexOf(summeAusDurchschnitt(13, SEIL_TEAMS.zj.start.length)),
+        auftrag: () => `Team ZORRO ${SEIL_TEAMS.zj.symbol} hat ${SEIL_TEAMS.zj.start.length} Kinder. Der Durchschnitt ist <strong>13 Sprünge</strong>. <strong>Wie viele Sprünge sind es zusammen?</strong>`,
+        inhalt: () => {
+          const richtig = SEIL_SUMMEN.indexOf(summeAusDurchschnitt(13, SEIL_TEAMS.zj.start.length));
+          const nochmal = {};
+          SEIL_SUMMEN.forEach((o, i) => {
+            if (i === richtig) return;
+            nochmal[i] = o === 13
+              ? "13 ist der Durchschnitt, nicht die Summe. Wie viele Kinder sind es, und wie viele Sprünge hat jedes Kind, wenn alle gleich oft springen? Der Tipp-Knopf hilft dir."
+              : `Du hast ${o} gewählt. Rechne nach: Wie viele Kinder sind es, und wie viele Sprünge hat jedes Kind, wenn alle gleich oft springen? Der Tipp-Knopf hilft dir.`;
+          });
+          return lpFrage("seilSumme", SEIL_SUMMEN.map(String), richtig,
+            "Genau. 5 Kinder mit je 13 Sprüngen sind zusammen 65. Rückwärts: Durchschnitt mal Anzahl ist die Summe.", nochmal);
+        },
+        sperre: () => lpAntworten.seilSumme === SEIL_SUMMEN.indexOf(summeAusDurchschnitt(13, SEIL_TEAMS.zj.start.length)) ? null
+          : lpAntworten.seilSumme === undefined ? "Wähle zuerst eine Antwort." : "Probiere es noch einmal."
+      },
+      {
+        // Heft 4c, zweiter Teil: viele Möglichkeiten. Die ZORRO-Säulen starten alle bei 13, Ziel "nicht mehr alle gleich" (ungleich).
+        etappe: "seil",
+        zeige: "saeulen",
+        interaktiv: true,
+        ungleich: true,
+        team: "zj",
+        titel: "Viele Möglichkeiten",
+        summe: "nein",
+        tipps: ["Nimm von einer Säule ein Kästchen und leg es auf eine andere. Was passiert mit der Summe?",
+                "Leg das Kästchen auf eine andere Säule. Die Säulen sind dann nicht mehr alle gleich hoch."],
+        geloest: () => lpGestapelt && !alleGleich(lpSaeulenIst()),
+        auftrag: () => "Das sind die Sprünge von ZORRO, alle 13. Mach die Säulen <strong>verschieden hoch</strong>. Die Summe bleibt dabei gleich.",
+        inhalt: () => (lpGestapelt && !alleGleich(lpSaeulenIst()))
+          ? `<div class="lp-erklaerung">Jetzt haben nicht alle gleich viel. Zusammen sind es immer noch ${summe(lpSaeulenIst())} Sprünge, geteilt durch ${lpSaeulenIst().length} ist ${ausgleichswert(lpSaeulenIst())}. Der Durchschnitt bleibt ${ausgleichswert(lpSaeulenIst())}. Es gibt viele Möglichkeiten, zum Beispiel 10, 11, 12, 13 und 19.</div>`
+          : "",
+        sperre: () => (lpGestapelt && !alleGleich(lpSaeulenIst())) ? null : "Stapel um, bis nicht mehr alle Säulen gleich hoch sind."
+      },
+      {
+        // Heft 4d Partnertausch: Vier Werte sind genannt, der fünfte ist gesucht. Die 13 (Durchschnitt) steht als typischer Fehler dabei.
+        etappe: "seil",
+        zeige: "keins",
+        titel: "Partnertausch",
+        summe: "tipp",
+        tipps: ["Wie viele Sprünge sind es zusammen bei Durchschnitt 13 und 5 Kindern?",
+                "5 mal 13 ist 65. Wie viele Sprünge haben die vier Kinder schon zusammen?",
+                `${PARTNER_WERTE.join(" + ")} ist ${summe(PARTNER_WERTE)}. ${summeAusDurchschnitt(13, 5)} minus ${summe(PARTNER_WERTE)} ist ${fehlenderWert(13, 5, PARTNER_WERTE, 20)}.`],
+        geloest: () => lpAntworten.seilPartner === SEIL_PARTNER_OPTIONEN.indexOf(fehlenderWert(13, 5, PARTNER_WERTE, 20)),
+        auftrag: () => `Dein Partner hat bei ZORRO vier Werte genannt: <strong>${PARTNER_WERTE.join(", ")}</strong>. Der Durchschnitt ist 13. <strong>Wie viele Sprünge hat das fünfte Kind?</strong>`,
+        inhalt: () => {
+          const richtig = SEIL_PARTNER_OPTIONEN.indexOf(fehlenderWert(13, 5, PARTNER_WERTE, 20));
+          const nochmal = {};
+          SEIL_PARTNER_OPTIONEN.forEach((o, i) => {
+            if (i === richtig) return;
+            nochmal[i] = o === 13
+              ? "13 ist der Durchschnitt, nicht der Wert vom fünften Kind. Wie viele Sprünge müssen es zusammen sein? Der Tipp-Knopf hilft dir."
+              : `Du hast ${o} gewählt. Rechne nach: Wie viele Sprünge müssen es zusammen sein, und wie viele haben die vier schon? Der Tipp-Knopf hilft dir.`;
+          });
+          return lpFrage("seilPartner", SEIL_PARTNER_OPTIONEN.map(String), richtig,
+            `Genau. Zusammen müssen es 65 sein, die vier haben ${summe(PARTNER_WERTE)}. Also hat das fünfte Kind ${fehlenderWert(13, 5, PARTNER_WERTE, 20)}.`, nochmal);
+        },
+        sperre: () => lpAntworten.seilPartner === SEIL_PARTNER_OPTIONEN.indexOf(fehlenderWert(13, 5, PARTNER_WERTE, 20)) ? null
+          : lpAntworten.seilPartner === undefined ? "Wähle zuerst eine Antwort." : "Probiere es noch einmal."
+      },
+      {
+        // Heft 4d: nur eine Lösung. Gegenstück zu "Viele Möglichkeiten": Hier stehen vier Werte fest.
+        etappe: "seil",
+        zeige: "keins",
+        titel: "Wie viele Möglichkeiten?",
+        summe: "nein",
+        tipps: ["Probiere eine andere Zahl für das fünfte Kind, zum Beispiel 15. Ist der Durchschnitt dann noch 13?",
+                "Bei 15 wären es zusammen 66. Geteilt durch 5 ist das nicht 13."],
+        geloest: () => lpAntworten.seilEine === 1,
+        auftrag: () => `Die vier Werte stehen fest (${PARTNER_WERTE.join(", ")}). <strong>Gibt es für das fünfte Kind mehr als eine Möglichkeit?</strong>`,
+        inhalt: () => lpFrage("seilEine",
+          ["Ja, es gibt viele Möglichkeiten", "Nein, es gibt nur eine Möglichkeit"], 1,
+          "Genau. Die Summe muss 65 sein. Wenn vier Werte feststehen, passt für das fünfte nur eine Zahl. Vorhin waren alle fünf frei, da gab es viele Möglichkeiten.",
+          { 0: "Probiere zum Beispiel 15 für das fünfte Kind. Ist der Durchschnitt dann noch 13? Der Tipp-Knopf hilft dir." }),
+        sperre: () => lpAntworten.seilEine === 1 ? null
+          : lpAntworten.seilEine === undefined ? "Wähle zuerst eine Antwort." : "Probiere es noch einmal."
+      },
+      {
+        etappe: "seil",
+        zeige: "keins",
+        titel: "Seilspringen geschafft ✓",
+        pause: true,
+        letzte: true,
+        summe: "ja",
+        auftrag: () => "",
+        inhalt: () => `
+          <p class="lp-erklaerung"><strong>Merke:</strong> Der Durchschnitt sagt, wie viele Sprünge jedes Kind hätte, wenn alle gleich oft springen.<br>
+          ${TEAMS.u.name}: ${summe(SEIL_TEAMS.uj.start)} geteilt durch ${SEIL_TEAMS.uj.start.length} ist ${ausgleichswert(SEIL_TEAMS.uj.start)}.<br>
+          ${TEAMS.m.name}: ${summe(SEIL_TEAMS.mj.start)} geteilt durch ${SEIL_TEAMS.mj.start.length} ist ${ausgleichswert(SEIL_TEAMS.mj.start)}.</p>
+          <p class="lp-erklaerung">Der Durchschnitt (${ausgleichswert(SEIL_TEAMS.uj.start)}) ist nicht der beste Wert (${Math.max(...SEIL_TEAMS.uj.start)}).</p>
+          <p class="lp-erklaerung"><strong>Rückwärts:</strong> Durchschnitt mal Anzahl der Kinder ist die Summe. Nur die Summe ist festgelegt: viele Möglichkeiten. Fehlt nur ein Wert: genau eine.</p>
           <div class="button-row"><button class="lp-knopf" onclick="modusWaehlen('labor')">Zum Freien Labor</button></div>`,
         sperre: () => null
       }
@@ -3486,11 +3727,12 @@
     // Schnippen-Weiten (Heft Wettbewerb 3) als Karten mit Balken. Keine Summe, kein Durchschnitt (Spoiler-Regel).
     function lpWeitenKarten(schluessel) {
       const karten = schluessel.map((k) => {
-        const t = SCHNIPPEN_TEAMS[k];
+        const t = SCHNIPPEN_TEAMS[k] || SEIL_TEAMS[k]; // Weiten (cm) oder Sprünge
+        const einh = t.einheitText || t.einheit;
         const zeilen = t.namen.map((n, i) => {
           const w = t.start[i];
-          return `<li aria-label="${n}: ${w} cm"><span class="wname">${n}</span>`
-            + `<span class="wbalken" aria-hidden="true"><i style="width: ${w / SCHNIPPEN_ZEILEN * 100}%"></i></span><span class="wzahl cm" aria-hidden="true">${w} cm</span></li>`;
+          return `<li aria-label="${n}: ${w} ${einh}"><span class="wname">${n}</span>`
+            + `<span class="wbalken" aria-hidden="true"><i style="width: ${w / t.max * 100}%"></i></span><span class="wzahl cm" aria-hidden="true">${w} ${einh}</span></li>`;
         }).join("");
         return `<div class="lp-teamkarte ${k[0]}"><strong><span aria-hidden="true">${t.symbol}</span> ${t.name}</strong><ul class="lp-wuerfelliste">${zeilen}</ul></div>`;
       }).join("");
@@ -3500,6 +3742,17 @@
     // Greift die Vermutung "Welches Team war wohl besser?" (Schnippen) wieder auf, wenn das Ergebnis feststeht
     function lpSchnippenVermutungText() {
       const v = lpAntworten.schnippenVermutung;
+      const text = v === 1 ? "Du hattest die Mathe-Asse vermutet. Das stimmt!"
+        : v === 0 ? "Du hattest die Unicorns vermutet. Fair verglichen gewinnen aber die Mathe-Asse. Gut, dass du vermutet hast."
+        : v === 2 ? "Du hattest vermutet, dass beide gleich gut sind. Fair verglichen gewinnen die Mathe-Asse. Gut, dass du vermutet hast."
+        : v === 3 ? "Du warst am Anfang nicht sicher. Jetzt weißt du es."
+        : "";
+      return text ? `<div class="lp-erklaerung">${text}</div>` : "";
+    }
+
+    // Greift die Vermutung "Welches Team war wohl besser?" (Seilspringen) wieder auf, wenn das Ergebnis feststeht
+    function lpSeilVermutungText() {
+      const v = lpAntworten.seilVermutung;
       const text = v === 1 ? "Du hattest die Mathe-Asse vermutet. Das stimmt!"
         : v === 0 ? "Du hattest die Unicorns vermutet. Fair verglichen gewinnen aber die Mathe-Asse. Gut, dass du vermutet hast."
         : v === 2 ? "Du hattest vermutet, dass beide gleich gut sind. Fair verglichen gewinnen die Mathe-Asse. Gut, dass du vermutet hast."

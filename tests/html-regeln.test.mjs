@@ -193,8 +193,11 @@ for (const datei of toolDateien()) {
         assert.doesNotMatch(geschafft[1], /letzte: true/, "„Geschafft ✓“ ist nicht mehr die letzte Station");
         const wende = html.match(/titel: "Würfel geschafft ✓",([\s\S]*?)sperre: \(\) => null/);
         assert.ok(wende && !/letzte: true/.test(wende[1]), "„Würfel geschafft ✓“ führt weiter zum Schnippen");
-        const ende = html.match(/titel: "Schnippen geschafft ✓",([\s\S]*?)sperre: \(\) => null/);
-        assert.ok(ende && /letzte: true/.test(ende[1]), "Die letzte Station ist „Schnippen geschafft ✓“");
+        const sende = html.match(/titel: "Schnippen geschafft ✓",([\s\S]*?)sperre: \(\) => null/);
+        assert.ok(sende && !/letzte: true/.test(sende[1]), "„Schnippen geschafft ✓“ führt weiter zum Seilspringen");
+        const ende = html.match(/titel: "Seilspringen geschafft ✓",([\s\S]*?)sperre: \(\) => null/);
+        assert.ok(ende && /letzte: true/.test(ende[1]), "Die letzte Station ist „Seilspringen geschafft ✓“");
+        assert.equal((html.match(/letzte: true/g) || []).length, 1, "Genau eine Station ist „letzte“");
       });
       it("Würfel-Werkstatt: eigene Teams uw/mw, 10 Zeilen, Becher-Ansicht ausgeblendet, Höhe mit --zeilen", () => {
         assert.match(html, /team: "uw"/);
@@ -225,6 +228,24 @@ for (const datei of toolDateien()) {
         const auftrag = f[1].match(/auftrag: \(\) => `([^`]*)`/);
         assert.ok(auftrag);
         assert.doesNotMatch(auftrag[1], /100/);
+      });
+      it("Etappe Seilspringen: mindestens 12 Stationen, ZORRO-Säulen „ungleich“, Summe 65 und fünfter Wert 14 nicht im Auftrag", () => {
+        assert.ok((html.match(/etappe: "seil"/g) || []).length >= 12);
+        assert.match(html, /ungleich: true,\s*team: "zj"/);
+        const z = html.match(/titel: "Team ZORRO",\s*summe: "tipp",\s*tipps: \["Durchschnitt 13([\s\S]*?)sperre:/);
+        assert.ok(z, "ZORRO-Summen-Station fehlt");
+        const az = z[1].match(/auftrag: \(\) => `([^`]*)`/);
+        assert.ok(az);
+        assert.doesNotMatch(az[1], /65/);
+        const p = html.match(/titel: "Partnertausch",([\s\S]*?)sperre:/);
+        assert.ok(p, "Station „Partnertausch“ fehlt");
+        const ap = p[1].match(/auftrag: \(\) => `([^`]*)`/);
+        assert.ok(ap);
+        assert.doesNotMatch(ap[1], /65|\b14 Sprünge|fünfte Kind hat 14/);
+      });
+      it("Stationstitel der Seil-Etappe verraten keine Antwort", () => {
+        assert.doesNotMatch(html, /titel: "Nur eine Möglichkeit/);
+        assert.doesNotMatch(html, /titel: "Gleich gut/);
       });
       it("Textfeld im Labor hat tippbare Satzanfänge", () => {
         assert.match(html, /function satzanfang\(text\)/);
