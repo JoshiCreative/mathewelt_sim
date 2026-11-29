@@ -134,6 +134,30 @@ for (const datei of toolDateien()) {
         assert.doesNotMatch(html, /Team: Keins|Team: \$\{teamSymbol\}/);
         assert.doesNotMatch(html, /\$\{ort\}[A-Za-zÄÖÜäöüß]/, "Nach „Am Tisch“ fehlt ein Leerzeichen");
       });
+      // Spoiler-Regel: In der Übung bekäme ein neues Kind genau den Ausgleichswert (kindDazuAnfaenger),
+      // "− Kind" verteilt den Unterschied sichtbar. Deshalb vor "Schätzung festlegen" keine Kinder dazu oder weg.
+      it("Übung: „+ Kind“ und „− Kind“ sind bis zur festgelegten Schätzung gesperrt", () => {
+        assert.match(html, /function changeCount\(key, delta\) \{\s*if \([^)]*uebungOffen\(\)/,
+          "changeCount muss bei uebungOffen() sofort abbrechen");
+        assert.match(html, /btn-add-\$\{key\}`\)\.disabled = [^;]*uebungOffen\(\)/,
+          "renderTeam muss „+ Kind“ bei uebungOffen() sperren");
+      });
+      it("Übung: „Nochmal üben“ startet mit den Übungs-Startmengen, nicht mit den zuletzt geänderten Bechern", () => {
+        const f = html.match(/function uebungNochmal\(\) \{([\s\S]*?)\n    \}/);
+        assert.ok(f, "uebungNochmal fehlt");
+        assert.match(f[1], /stufeStarten\(\)/);
+        assert.doesNotMatch(f[1], /resetToOriginal\(\)/);
+      });
+      it("Übung: „Simulation zurücksetzen“ geht in der Übung ebenfalls zu den Übungs-Startmengen", () => {
+        const f = html.match(/function resetToOriginal\(\) \{([\s\S]*?)\n    \}/);
+        assert.ok(f, "resetToOriginal fehlt");
+        assert.match(f[1], /if \(uebung\.aktiv\) \{\s*stufeStarten\(\);\s*return;\s*\}/);
+      });
+      it("Übung: Der Hinweis „Pipette noch voll“ verschwindet, sobald die Pipette leer ist", () => {
+        const f = html.match(/function uebungZeigen\(\) \{([\s\S]*?)\n    \}/);
+        assert.ok(f, "uebungZeigen fehlt");
+        assert.match(f[1], /if \(pipetteBuffer === 0\) uebung\.hinweis = "";/);
+      });
       it("Kästchen und Achse nutzen dieselbe Einheit (--einh)", () => {
         const stapel = html.match(/\.saeule \.stapel\s*\{([^}]*)\}/);
         assert.ok(stapel && /height:\s*calc\(var\(--einh\)\s*\*\s*20\)/.test(stapel[1]),
