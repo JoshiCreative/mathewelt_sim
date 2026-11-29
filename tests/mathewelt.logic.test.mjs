@@ -464,6 +464,59 @@ if (L) {
       });
     });
 
+    describe("UEBUNG_SAETZE und uebungSatz (mehrere Startmengen für die Übung)", () => {
+      const heftWerte = ["15,17,12,20", "13,15,15,14,18"];
+      it("mindestens 3 Sätze, je 4 Kinder, Becher zwischen 0 und 20 ml", () => {
+        assert.ok(L.UEBUNG_SAETZE.length >= 3);
+        for (const s of L.UEBUNG_SAETZE) {
+          assert.equal(s.length, 4);
+          assert.ok(s.every(w => Number.isInteger(w) && w >= 0 && w <= L.MAX_ML));
+        }
+      });
+      it("jeder Satz hat einen ganzzahligen Ausgleichswert und ist nicht schon ausgeglichen", () => {
+        for (const s of L.UEBUNG_SAETZE) {
+          assert.ok(L.istGanzzahligTeilbar(s));
+          assert.ok(new Set(s).size > 1);
+        }
+      });
+      it("die Ausgleichswerte der Sätze sind alle verschieden", () => {
+        const a = L.UEBUNG_SAETZE.map(s => L.ausgleichswert(s));
+        assert.equal(new Set(a).size, a.length);
+      });
+      it("Ausgleichswert ist nie die Mitte von Minimum und Maximum, nie der Median, nie der häufigste Wert", () => {
+        for (const s of L.UEBUNG_SAETZE) {
+          const a = L.ausgleichswert(s);
+          const sortiert = [...s].sort((x, y) => x - y);
+          const median = (sortiert[1] + sortiert[2]) / 2;
+          assert.notEqual(a, L.mitteMinMax(s), `Mitte bei ${s}`);
+          assert.notEqual(a, median, `Median bei ${s}`);
+          assert.notEqual(a, L.haeufigsterWert(s), `häufigster Wert bei ${s}`);
+        }
+      });
+      it("kein Satz ist ein Heft-Team und kein Ausgleichswert ist 15 oder 16", () => {
+        for (const s of L.UEBUNG_SAETZE) {
+          assert.ok(!heftWerte.includes(s.join(",")));
+          assert.ok(![15, 16].includes(L.ausgleichswert(s)));
+        }
+      });
+      it("uebungSatz(i) wiederholt sich der Reihe nach und gibt eine Kopie", () => {
+        const n = L.UEBUNG_SAETZE.length;
+        assert.deepEqual(L.uebungSatz(0), L.UEBUNG_SAETZE[0]);
+        assert.deepEqual(L.uebungSatz(n), L.UEBUNG_SAETZE[0]);
+        assert.deepEqual(L.uebungSatz(n + 1), L.UEBUNG_SAETZE[1]);
+        const k = L.uebungSatz(0);
+        k[0] = 99;
+        assert.notEqual(L.UEBUNG_SAETZE[0][0], 99);
+      });
+      it("uebungSatz: ungültiger Index fällt auf den ersten Satz", () => {
+        assert.deepEqual(L.uebungSatz(-1), L.UEBUNG_SAETZE[0]);
+        assert.deepEqual(L.uebungSatz(NaN), L.UEBUNG_SAETZE[0]);
+      });
+      it("der Start der Schätzung ist kein Ausgleichswert eines Satzes", () => {
+        for (const s of L.UEBUNG_SAETZE) assert.notEqual(L.ausgleichswert(s), L.UEBUNG_START_SCHAETZUNG);
+      });
+    });
+
     // Vermutung vom Schulfest ("Wer hat wohl gewonnen?") mit dem fairen Ergebnis vergleichen
     describe("vermutungAuswertung", () => {
       const u = [15, 17, 12, 20], m = [13, 15, 15, 14, 18];

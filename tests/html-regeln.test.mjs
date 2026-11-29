@@ -153,6 +153,43 @@ for (const datei of toolDateien()) {
         assert.ok(f, "resetToOriginal fehlt");
         assert.match(f[1], /if \(uebung\.aktiv\) \{\s*stufeStarten\(\);\s*return;\s*\}/);
       });
+      it("Übung: Startmengen kommen aus uebungSatz, auch im Expertenmodus (keine leeren Becher)", () => {
+        const f = html.match(/function stufeStarten\(\) \{([\s\S]*?)\n    \}/);
+        assert.ok(f, "stufeStarten fehlt");
+        assert.match(f[1], /if \(uebung\.aktiv\) \{[\s\S]*?uebungSatz\(uebungSatzNr\)/);
+        assert.ok(f[1].indexOf("uebung.aktiv") < f[1].indexOf('stufe === "experte"'),
+          "Die Übung muss vor dem Expertenmodus geprüft werden");
+      });
+      it("Übung: „Nochmal üben“ nimmt den nächsten Satz", () => {
+        const f = html.match(/function uebungNochmal\(\) \{([\s\S]*?)\n    \}/);
+        assert.match(f[1], /uebungSatzNr\+\+/);
+      });
+      it("Übung: Meldungen zu Kind dazu/weg nennen vor der Prüfung keinen Wert", () => {
+        const f = html.match(/function changeCount\(key, delta\) \{([\s\S]*?)\r?\n    \}\r?\n/);
+        assert.ok(f, "changeCount fehlt");
+        const n = (f[1].match(/uebung\.aktiv && !valuesRevealed/g) || []).length;
+        assert.ok(n >= 2, "dazu und weg brauchen je eine neutrale Übungs-Meldung");
+      });
+      it("Übung: Meldungen gehen in die sichtbare Meldung unter den Knöpfen (Stufen-Box ist dort ausgeblendet)", () => {
+        assert.match(html, /function stufeMeldung\(text\) \{ document\.getElementById\(uebung\.aktiv \? "meldung-aktion" : "stufe-meldung"\)/);
+      });
+      it("Übung: Pipette ist bis zur festgelegten Schätzung gesperrt", () => {
+        assert.match(html, /const canTake = !uebungOffen\(\) &&/);
+      });
+      it("Übung: „Schätzung festlegen“ zeichnet die Becher neu (Pfeile werden frei)", () => {
+        const f = html.match(/function uebungFestlegen\(\) \{([\s\S]*?)\r?\n    \}/);
+        assert.ok(f, "uebungFestlegen fehlt");
+        assert.match(f[1], /renderTeam\('u'\)/);
+      });
+      it("Übung: Tipps in drei Stufen (Bereich, Anzahl, Summe)", () => {
+        const f = html.match(/const UEBUNG_TIPPS = \[([\s\S]*?)\];/);
+        assert.ok(f);
+        assert.equal((f[1].match(/"[^"]+"/g) || []).length, 3);
+      });
+      it("Textfeld im Labor hat tippbare Satzanfänge", () => {
+        assert.match(html, /function satzanfang\(text\)/);
+        assert.ok((html.match(/onclick="satzanfang\('/g) || []).length >= 3);
+      });
       it("Übung: Der Hinweis „Pipette noch voll“ verschwindet, sobald die Pipette leer ist", () => {
         const f = html.match(/function uebungZeigen\(\) \{([\s\S]*?)\n    \}/);
         assert.ok(f, "uebungZeigen fehlt");

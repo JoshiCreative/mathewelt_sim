@@ -143,7 +143,16 @@ Anzeige oben: eine **Etappenleiste mit Symbolen** statt „Teil 1, 2, 3". Wettbe
 - **Weitere Funde für C:** Meldungen zu Kind dazu/weg und das Lob erscheinen in der Übung nicht (die Stufen-Box mit `#stufe-meldung` ist dort ausgeblendet). Mit gespeicherter Stufe „experte“ startet die Übung mit leeren Bechern. Didaktik: Satz „Du kannst vorher die Becher ändern.“ unklar, Regler-Beschriftung „Tisch“ überflüssig, Textfeld braucht Satzanfänge zum Antippen (LZ8).
 - **Behoben (29.11.2026, Beginn Teilschritt C):** „+ Kind“ und „− Kind“ sind in der Übung bis „Schätzung festlegen“ gesperrt. „Nochmal üben“ und „Simulation zurücksetzen“ gehen in der Übung zu den Übungs-Startmengen zurück, nicht zu den zuletzt geänderten Bechern. Der Hinweis „Pipette noch voll“ verschwindet, wenn die Pipette leer ist. 213 Tests grün, im Browser geprüft.
 - **Noch offen für C (Spoiler-Prüfer):** Jede Runde startet mit denselben Übungs-Startmengen (Ausgleichswert 10), ab Runde 2 ist Schätzen nur Erinnern. Vorschlag: mehrere Startmengen-Sätze mit verschiedenem Ausgleichswert abwechseln.
-- **Offen:** Teilschritt C (Übung auf einem Tisch verfeinern). Die Meldung bei „Kind dazu/weg“ außerhalb der Übung nennt weiter den Ausgleichswert (freies Labor, bewusst so gelassen). Nicht am iPad geprüft.
+- **Erledigt Teilschritt C (29.11.2026):**
+  - Vier Startmengen-Sätze mit verschiedenem Ausgleichswert (10, 6, 13, 11), im LOGIC-Block (`UEBUNG_SAETZE`, `uebungSatz`); „Nochmal üben“ nimmt den nächsten. Der Start der Schätzung ist jetzt 8, damit das erste Tippen nie schon die Lösung ist.
+  - Im Expertenmodus startet die Übung mit gefüllten Bechern (halbe ml als Schritt), nicht mehr leer.
+  - Meldungen zu „Kind dazu/weg“ nennen in der Übung vor der Prüfung weder Menge noch Summe noch Ausgleichswert („Gleiche jetzt wieder aus.“).
+  - Text „Danach kannst du Kinder dazu- oder wegnehmen und umschütten.“ statt des unklaren Satzes; Beschriftung „Tisch“ am Regler entfernt.
+  - Textfeld „Deine mathematische Entdeckung“ hat vier tippbare Satzanfänge (LZ8). In der Übung ist das Textfeld ausgeblendet.
+  - Nach dem Spoiler-Prüfer: Sätze 1 und 2 ersetzt, damit Ausgleichswert, Mitte von Minimum und Maximum, Median und häufigster Wert nie zusammenfallen (Satz 1: 14, 4, 18, 4; Satz 2: 0, 2, 4, 18); Startsatz zufällig; Pipette bis zur festgelegten Schätzung gesperrt; Meldungen der Übung erscheinen unter den Knöpfen (die Stufen-Box ist dort ausgeblendet, vorher waren sie unsichtbar); dritter Tipp („Wie viele Kinder sind es? Auch ein leerer Becher zählt mit.“), die Summe zeigt erst Tipp 3.
+  - Eigener Fehler beim Beheben: „Schätzung festlegen“ zeichnete die Becher nicht neu, die Pfeile blieben gesperrt. Im Browser entdeckt, mit Test gesichert.
+  - 244 Tests grün, im Browser geprüft (1024x768 und 768x1024, Experte und Anfänger). Nicht am iPad geprüft.
+- **Offen:** Lob in der Übung nach Ausgleichen von Hand nennt den Wert (bewusst: das Kind hat ihn selbst gefunden). Die Meldung bei „Kind dazu/weg“ außerhalb der Übung nennt weiter den Ausgleichswert (freies Labor, bewusst so gelassen). Nicht am iPad geprüft.
 
 ## Optionales Spiel „Goldtaler-Tiefen“ (29.11.2026, auf Joshs Wunsch)
 - Idee aus dem Dungeon-Spiel „Term-Tiefen“ (Klasse 7, Terme). Übernommen sind nur **Goldtaler und Ebenen**; Monster, Heiltrank, Zeitlimit, Charakterwahl und Autospeichern sind bewusst nicht dabei (Datenschutzregel, kein Zeitdruck).

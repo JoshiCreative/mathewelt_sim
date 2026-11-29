@@ -934,6 +934,8 @@
     .stufe-meldung:empty { display: none; }
     .aktions-meldung { margin: 10px 0 0 0; padding: 10px 14px; border: 2px solid var(--warn-rand); border-radius: 12px; background: var(--warn-hell); color: var(--warn-text); font-weight: 600; }
     .aktions-meldung:empty { display: none; }
+    .satzanfang-hinweis { margin: 8px 0 4px; color: var(--text-leise); font-size: 0.95rem; }
+    .satzanfaenge button { min-height: 44px; }
     .nur-experte { display: none; }
     body.stufe-experte .nur-experte { display: flex; }
     body.stufe-experte .cup-item { width: 130px; }
@@ -1154,7 +1156,14 @@
         Was fällt dir beim Ausgleichen auf? Schreibe deine Beobachtung auf:
       </label>
       <textarea id="student-thought" class="student-textarea" placeholder="Ich habe beobachtet, dass..."></textarea>
-      
+      <p class="satzanfang-hinweis">Tippe auf einen Satzanfang. Dann schreibst du weiter:</p>
+      <div class="button-row satzanfaenge" role="group" aria-label="Satzanfänge">
+        <button type="button" class="secondary" onclick="satzanfang('Ich habe beobachtet, dass ')">Ich habe beobachtet, dass …</button>
+        <button type="button" class="secondary" onclick="satzanfang('Der Ausgleichswert ist ')">Der Ausgleichswert ist …</button>
+        <button type="button" class="secondary" onclick="satzanfang('Die Gesamtmenge bleibt ')">Die Gesamtmenge bleibt …</button>
+        <button type="button" class="secondary" onclick="satzanfang('Wenn ein Kind dazukommt, ')">Wenn ein Kind dazukommt, …</button>
+      </div>
+
       <div class="button-row">
         <button class="accent" onclick="submitThought()">Antwort speichern & kopieren</button>
       </div>
@@ -1521,6 +1530,16 @@
       return art === null ? null : { art, wert: ausgleichswert(werte) };
     }
 
+    // Startmengen für das Üben am Tisch: vier Kinder, ganzzahliger Ausgleichswert (10, 6, 13, 11), anders als im Heft.
+    // Jedes „Nochmal üben“ nimmt den nächsten Satz, damit sich der Ausgleichswert nicht merken lässt.
+    const UEBUNG_START_SCHAETZUNG = 8; // kein Ausgleichswert eines Satzes, sonst wäre das erste Tippen schon die Lösung
+    // Mitte von kleinstem und größtem Becher, Median und Ausgleichswert sind in jedem Satz verschieden (LZ6)
+    const UEBUNG_SAETZE = [[14, 4, 18, 4], [0, 2, 4, 18], [14, 18, 9, 11], [5, 19, 7, 13]];
+    function uebungSatz(nr) {
+      const i = Number.isInteger(nr) && nr >= 0 ? nr % UEBUNG_SAETZE.length : 0;
+      return [...UEBUNG_SAETZE[i]];
+    }
+
     // Vermutung vom Schulfest mit dem fairen Ergebnis vergleichen. index: 0 = Team A, 1 = Team B, 2 = "nicht sicher".
     // Ergebnis: "richtig", "falsch", "unsicher", "gleich" (beide Teams gleich gut, eine Team-Vermutung ist dann
     // weder richtig noch falsch) oder null (keine gültige Vermutung oder leeres Team).
@@ -1605,7 +1624,8 @@
                     TEAMS, haeufigsterWert, mitteMinMax, ETAPPEN, etappenStatus, sichtbareEtappen,
                     wertNachRegel, siegerNachRegel, vermutungAuswertung, schaetzArt, schaetzOptionen,
                     schaetzSchritt, uebungAuswertung, ZUGANG_SCHLAGWOERTER, ZUGANG_BAUSTEINE, pruefeZugang,
-                    GOLD_FUER_TREPPE, SPIEL_EBENEN, spielRunde, spielAufgabe, spielTipp, spielAntwort, spielTreppe };
+                    GOLD_FUER_TREPPE, SPIEL_EBENEN, spielRunde, spielAufgabe, spielTipp, spielAntwort, spielTreppe,
+                    UEBUNG_SAETZE, UEBUNG_START_SCHAETZUNG, uebungSatz };
     /* LOGIC-END */
 
     // Start-Presets angepasst, damit die Summen glatt durch die Kinder-Anzahl teilbar sind!
@@ -1638,7 +1658,8 @@
     }
     function schritt() { return stufe === "experte" ? pipetteSchritt : 1; }
     function toleranz() { return stufe === "experte" ? 0.1 + 1e-9 : 0.01; }
-    function stufeMeldung(text) { document.getElementById("stufe-meldung").textContent = text; }
+    // In der Übung ist die Stufen-Box ausgeblendet: dort erscheinen die Meldungen unter den Knöpfen
+    function stufeMeldung(text) { document.getElementById(uebung.aktiv ? "meldung-aktion" : "stufe-meldung").textContent = text; }
     function aktionsMeldung(id, text) { document.getElementById(id).textContent = text; }
     const PIPETTE_VOLL_TEXT = "Deine Pipette ist noch voll. Gieße das Wasser erst zurück in einen Becher.";
     // Freies Labor: ein Tisch ohne Teams. Er nutzt intern data.u, die Mathe-Asse-Karte ist dort ausgeblendet.
@@ -1661,7 +1682,8 @@
         b.textContent = (aktiv ? "✓ " : "") + fmt(s) + " ml";
       });
       document.getElementById("stufe-satz").textContent = exp
-        ? "Die Becher sind leer. Stelle die Wassermenge für jedes Kind ein. Danach schüttest du um."
+        ? (uebung.aktiv ? "Du schätzt in halben Millilitern. Die Becher sind schon gefüllt."
+          : "Die Becher sind leer. Stelle die Wassermenge für jedes Kind ein. Danach schüttest du um.")
         : "Feste Startmengen, nur ganze Milliliter.";
     }
 
@@ -1669,11 +1691,12 @@
     function stufeStarten() {
       ["u", "m"].forEach(key => {
         const team = data[key];
-        if (stufe === "experte") {
+        if (uebung.aktiv) {
+          // Üben im Labor (auch im Expertenmodus: leere Becher gäben nichts zu schätzen):
+          // andere Startmengen als im Lernpfad, sonst wäre das Schätzen nur Erinnern
+          team.values = key === "u" ? uebungSatz(uebungSatzNr) : [...team.values];
+        } else if (stufe === "experte") {
           team.values = team.values.map(() => 0);
-        } else if (uebung.aktiv) {
-          // Üben im Labor: andere Startmengen als im Lernpfad, sonst wäre das Schätzen nur Erinnern
-          team.values = [...UEBUNG_STARTMENGEN[key]];
         } else {
           team.values = key === "u" ? [15, 17, 12, 20] : [13, 15, 15, 14, 18];
         }
@@ -1779,7 +1802,8 @@
         }
 
         const s = schritt();
-        const canTake = (pipetteSourceTeam === null || pipetteSourceTeam === key) && val >= s - 1e-9;
+        // In der Übung bleibt die Pipette bis zur festgelegten Schätzung gesperrt (sonst ließe sich der Wert ablesen)
+        const canTake = !uebungOffen() && (pipetteSourceTeam === null || pipetteSourceTeam === key) && val >= s - 1e-9;
         const canGive = pipetteSourceTeam === key && pipetteBuffer >= s - 1e-9 && val + s <= MAX_ML + 1e-9;
 
         let startHtml = "";
@@ -1969,7 +1993,10 @@
         if (neu) {
           team.values = neu;
           team.orig = [...neu];
-          stufeMeldung(`${ort} kommt ein Kind dazu und bringt ${fmt(neu[neu.length - 1])} ml mit. Zusammen sind es jetzt ${fmt(summe(neu))} ml statt ${fmt(alteSumme)} ml. Der Ausgleichswert bleibt ${fmt(ausgleichswert(neu))} ml.`);
+          // In der Übung nennt die Meldung weder Menge noch Summe noch Ausgleichswert (sie würden die Prüfung verraten)
+          stufeMeldung(uebung.aktiv && !valuesRevealed
+            ? `${ort} kommt ein Kind dazu. Gleiche jetzt wieder aus.`
+            : `${ort} kommt ein Kind dazu und bringt ${fmt(neu[neu.length - 1])} ml mit. Zusammen sind es jetzt ${fmt(summe(neu))} ml statt ${fmt(alteSumme)} ml. Der Ausgleichswert bleibt ${fmt(ausgleichswert(neu))} ml.`);
         } else if (team.values.length >= team.names.length) {
           stufeMeldung("Mehr Kinder passen nicht an den Tisch.");
         } else {
@@ -1987,7 +2014,9 @@
           else satz = `Es nimmt seine ${fmt(a)} ml mit.`;
           team.values = neu;
           team.orig = [...neu];
-          stufeMeldung(`${ort} geht das letzte Kind. ${satz} Zusammen sind es jetzt ${fmt(summe(neu))} ml bei ${neu.length} Kindern. Der Ausgleichswert bleibt ${fmt(ausgleichswert(neu))} ml.`);
+          stufeMeldung(uebung.aktiv && !valuesRevealed
+            ? `${ort} geht das letzte Kind. Gleiche jetzt wieder aus.`
+            : `${ort} geht das letzte Kind. ${satz} Zusammen sind es jetzt ${fmt(summe(neu))} ml bei ${neu.length} Kindern. Der Ausgleichswert bleibt ${fmt(ausgleichswert(neu))} ml.`);
         } else if (alt.length <= 2) {
           stufeMeldung("Es müssen mindestens 2 Kinder bleiben.");
         } else if (!istGanzzahligTeilbar(alt)) {
@@ -2082,6 +2111,15 @@
       if (uebung.aktiv) uebungNeuStarten(); // Becher zurückgesetzt: auch die Schätzung neu beginnen
     }
 
+    // Satzanfang antippen: Text hängt hinten an, Cursor bleibt im Feld (hilft Kindern, die ungern schreiben)
+    function satzanfang(text) {
+      const feld = document.getElementById("student-thought");
+      const alt = feld.value;
+      feld.value = alt === "" ? text : alt.replace(/\s*$/, " ") + text;
+      feld.focus();
+      feld.setSelectionRange(feld.value.length, feld.value.length);
+    }
+
     function submitThought() {
       const text = document.getElementById("student-thought").value.trim();
       if (text === "") {
@@ -2110,10 +2148,9 @@
     // Ablauf: Becher ändern (Pfeile, Kind dazu), Ausgleichswert pro Team schätzen (Plus/Minus), "Schätzung festlegen",
     // dann prüfen. Bis die Schätzung festliegt, bleiben "Ausgleichslinie", "exakt ausgleichen", das Abzeichen und
     // die Info-Box gesperrt bzw. versteckt (Spoiler-Regel). Gespeichert wird nichts.
-    const UEBUNG_START_SCHAETZUNG = 10;
-    // Startmengen der Übung (gleich viele Kinder wie die Heft-Teams, Summen glatt teilbar: 40 : 4 und 55 : 5).
-    // Sie unterscheiden sich von den Werten im Lernpfad.
-    const UEBUNG_STARTMENGEN = { u: [8, 12, 16, 4], m: [10, 10, 14, 12, 9] };
+    // Startmengen (UEBUNG_SAETZE) und Start der Schätzung stehen im LOGIC-Block.
+    let uebungSatzNr = Math.floor(Math.random() * UEBUNG_SAETZE.length); // zufälliger Start: nicht jede Klasse beginnt gleich
+    // welcher Satz gerade am Tisch steht; „Nochmal üben“ nimmt den nächsten
     // Übung läuft, aber die Schätzung steht noch nicht fest: Summe, Ausgleichswert und Lob bleiben verborgen
     function uebungOffen() { return uebung.aktiv && !uebung.gesetzt; }
     // schaetzung: null = noch nicht eingestellt (das erste Tippen auf Plus oder Minus setzt UEBUNG_START_SCHAETZUNG).
@@ -2163,6 +2200,7 @@
     function uebungFestlegen() {
       if (uebung.schaetzung.u === null) return; // die Schätzung für den Tisch muss eingestellt sein
       uebung.gesetzt = true;
+      renderTeam('u'); // Pipette und Kind-Knöpfe werden jetzt frei
       uebungZeigen();
       updateAnalysis(); // Abzeichen und Info-Box dürfen jetzt gezeigt werden
       uebungFokus(".uebung-karte");
@@ -2177,12 +2215,14 @@
       // Zurück zu den Übungs-Startmengen (nicht zu den zuletzt geänderten Bechern: ein nach dem Festlegen
       // dazugekommenes Kind hat genau den Ausgleichswert und würde die neue Runde verraten).
       // stufeStarten startet über resetState auch die Übung neu.
+      uebungSatzNr++; // nächster Satz mit anderem Ausgleichswert
       stufeStarten();
       uebungFokus(".uebung-karte");
     }
 
     // Gestufte Tipps vor der Schätzung: erst der Bereich, dann die Rechnung (zeigt dabei die Summe)
     const UEBUNG_TIPPS = ["Der Ausgleichswert liegt zwischen dem höchsten und dem niedrigsten Becher.",
+                          "Wie viele Kinder sind es? Auch ein leerer Becher zählt mit.",
                           "Zähle alles Wasser am Tisch zusammen und teile durch die Kinder. Unter den Bechern steht jetzt die Summe."];
     let uebungLetzterTipp = 0;
     function uebungTipp() {
@@ -2216,9 +2256,8 @@
       if (!uebung.gesetzt) {
         const bereit = uebung.schaetzung.u !== null;
         auftrag = `<strong>Schätze</strong> den Ausgleichswert am ${t}.`;
-        inhalt = `<p class="uebung-zeile">Kinder dazu oder weg geht erst nach dem Festlegen, bevor du umschüttest.</p>
-          <div class="uebung-regler" role="group" aria-label="Schätzung ${t}">
-            <span class="uebung-team">${t}</span>
+        inhalt = `<p class="uebung-zeile">Danach kannst du Kinder dazu- oder wegnehmen und umschütten.</p>
+          <div class="uebung-regler" role="group" aria-label="Schätzung Ausgleichswert">
             <button type="button" data-regler="${k}-" onclick="uebungSchaetzen('${k}', -1)" aria-label="Schätzung: weniger">−</button>
             <output class="uebung-zahl" aria-live="polite">${uebung.schaetzung[k] === null ? "? ml" : fmt(uebung.schaetzung[k]) + " ml"}</output>
             <button type="button" data-regler="${k}+" onclick="uebungSchaetzen('${k}', 1)" aria-label="Schätzung: mehr">+</button>
