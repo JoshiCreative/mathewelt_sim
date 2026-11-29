@@ -186,6 +186,34 @@ for (const datei of toolDateien()) {
         assert.ok(f);
         assert.equal((f[1].match(/"[^"]+"/g) || []).length, 3);
       });
+      it("Etappe Würfel: mindestens 8 Stationen, nur die letzte ist „letzte“, „Geschafft ✓“ führt weiter", () => {
+        assert.ok((html.match(/etappe: "wuerfel"/g) || []).length >= 8);
+        const geschafft = html.match(/titel: "Geschafft ✓",([\s\S]*?)sperre: \(\) => null/);
+        assert.ok(geschafft, "Station „Geschafft ✓“ fehlt");
+        assert.doesNotMatch(geschafft[1], /letzte: true/, "„Geschafft ✓“ ist nicht mehr die letzte Station");
+        const ende = html.match(/titel: "Würfel geschafft ✓",([\s\S]*?)sperre: \(\) => null/);
+        assert.ok(ende && /letzte: true/.test(ende[1]), "Die letzte Würfel-Station ist „letzte“");
+      });
+      it("Würfel-Werkstatt: eigene Teams uw/mw, 10 Zeilen, Becher-Ansicht ausgeblendet, Höhe mit --zeilen", () => {
+        assert.match(html, /team: "uw"/);
+        assert.match(html, /team: "mw"/);
+        assert.match(html, /body\.lp-wuerfel \{ --zeilen: 10;/);
+        assert.match(html, /el\("saeulen-ansichtgruppe"\)\.hidden = !!team\.wuerfel/);
+        assert.match(html, /stapleUm\(saeulen, von, i, lpSaeulenMax\(\)\)/);
+      });
+      it("ZORRO-Station: Summe 20 und Olivias Wert stehen nur in den Tipps und der Rückmeldung, nicht im Auftrag", () => {
+        const f = html.match(/titel: "Team ZORRO",([\s\S]*?)sperre:/);
+        assert.ok(f, "Station „Team ZORRO“ fehlt");
+        const auftrag = f[1].match(/auftrag: \(\) => `([^`]*)`/);
+        assert.ok(auftrag);
+        assert.doesNotMatch(auftrag[1], /20|17|Olivia hat/);
+      });
+      it("Würfel-Stationen: kein Titel verrät die Antwort, Tipps verweisen nicht auf die ausgeblendete Becher-Ansicht", () => {
+        assert.doesNotMatch(html, /titel: "Gleich gut\?"/);
+        const w = html.match(/titel: "Würfel umstapeln",([\s\S]*?)sperre:/);
+        assert.ok(w, "Station „Würfel umstapeln“ fehlt");
+        assert.doesNotMatch(w[1], /In der Ansicht/);
+      });
       it("Textfeld im Labor hat tippbare Satzanfänge", () => {
         assert.match(html, /function satzanfang\(text\)/);
         assert.ok((html.match(/onclick="satzanfang\('/g) || []).length >= 3);
@@ -197,8 +225,9 @@ for (const datei of toolDateien()) {
       });
       it("Kästchen und Achse nutzen dieselbe Einheit (--einh)", () => {
         const stapel = html.match(/\.saeule \.stapel\s*\{([^}]*)\}/);
-        assert.ok(stapel && /height:\s*calc\(var\(--einh\)\s*\*\s*20\)/.test(stapel[1]),
-          "Der Stapel muss 20 mal --einh hoch sein");
+        assert.ok(stapel && /height:\s*calc\(var\(--einh\)\s*\*\s*var\(--zeilen\)\)/.test(stapel[1]),
+          "Der Stapel muss --zeilen mal --einh hoch sein (Standard 20, Würfel 10)");
+        assert.match(html, /:root\s*\{\s*--zeilen:\s*20;\s*\}/, "--zeilen hat den Standard 20");
       });
       it("Farben in index.html nur über :root-Variablen", () => {
         // Den ersten :root-Block (bis zur schließenden Klammer) ausblenden, Zeilen bleiben erhalten.

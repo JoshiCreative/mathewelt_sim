@@ -464,6 +464,76 @@ if (L) {
       });
     });
 
+    // Heft Wettbewerb 2 „Würfel ziehen“: jedes Kind zieht 5 Mal, gezählt werden die roten Würfel (0 bis 5)
+    describe("WUERFEL_TEAMS (Heft Wettbewerb 2)", () => {
+      it("Schlüssel uw, mw, zw; Namen und Symbole wie in TEAMS", () => {
+        assert.deepEqual(Object.keys(L.WUERFEL_TEAMS).sort(), ["mw", "uw", "zw"]);
+        assert.deepEqual(L.WUERFEL_TEAMS.uw.namen, L.TEAMS.u.namen);
+        assert.deepEqual(L.WUERFEL_TEAMS.mw.namen, L.TEAMS.m.namen);
+        assert.deepEqual(L.WUERFEL_TEAMS.zw.namen, L.TEAMS.z.namen);
+        assert.equal(L.WUERFEL_TEAMS.uw.symbol, L.TEAMS.u.symbol);
+        assert.equal(L.WUERFEL_TEAMS.mw.name, "Mathe-Asse");
+      });
+      it("Werte aus dem Heft: Unicorns 4,4,3,1 (Summe 12), Mathe-Asse 3,2,4,1,5 (Summe 15), beide Ausgleichswert 3", () => {
+        assert.deepEqual(L.WUERFEL_TEAMS.uw.start, [4, 4, 3, 1]);
+        assert.deepEqual(L.WUERFEL_TEAMS.mw.start, [3, 2, 4, 1, 5]);
+        assert.equal(L.ausgleichswert(L.WUERFEL_TEAMS.uw.start), 3);
+        assert.equal(L.ausgleichswert(L.WUERFEL_TEAMS.mw.start), 3);
+      });
+      it("beide Teams sind gleich gut (siegerTeam gibt 2), die Summe täuscht aber", () => {
+        assert.equal(L.siegerTeam(L.WUERFEL_TEAMS.uw.start, L.WUERFEL_TEAMS.mw.start), 2);
+        assert.equal(L.summeTaeuscht(L.WUERFEL_TEAMS.uw.start, L.WUERFEL_TEAMS.mw.start), true);
+      });
+      it("ZORRO: Summe 20, Ausgleichswert 4, Olivia hat 3", () => {
+        assert.deepEqual(L.WUERFEL_TEAMS.zw.start, [5, 4, 5, 3, 3]);
+        assert.equal(L.summe(L.WUERFEL_TEAMS.zw.start), 20);
+        assert.equal(L.ausgleichswert(L.WUERFEL_TEAMS.zw.start), 4);
+      });
+      it("alle Werte liegen zwischen 0 und WUERFEL_MAX (5 Züge)", () => {
+        assert.equal(L.WUERFEL_MAX, 5);
+        for (const t of Object.values(L.WUERFEL_TEAMS)) {
+          assert.equal(t.start.length, t.namen.length);
+          assert.ok(t.start.every(w => Number.isInteger(w) && w >= 0 && w <= L.WUERFEL_MAX));
+        }
+      });
+      it("die Säulen der Würfel-Stationen sind höchstens WUERFEL_ZEILEN (10) Kästchen hoch", () => {
+        assert.equal(L.WUERFEL_ZEILEN, 10);
+        for (const t of Object.values(L.WUERFEL_TEAMS)) assert.ok(Math.max(...t.start) <= L.WUERFEL_ZEILEN);
+      });
+    });
+
+    describe("fehlenderWert (rückwärts: Summe = Durchschnitt mal Anzahl)", () => {
+      it("ZORRO: Durchschnitt 4, 5 Kinder, vier bekannte Werte 5, 4, 5, 3 gibt 3", () => {
+        assert.equal(L.fehlenderWert(4, 5, [5, 4, 5, 3]), 3);
+      });
+      it("0 ist erlaubt (auch das Kind mit 0 zählt)", () => {
+        assert.equal(L.fehlenderWert(4, 5, [5, 5, 5, 5]), 0);
+      });
+      it("unmöglich: negativ, nicht ganzzahlig oder über dem Höchstwert gibt null", () => {
+        assert.equal(L.fehlenderWert(4, 5, [5, 5, 5, 6]), null);
+        assert.equal(L.fehlenderWert(3.5, 5, [1, 1, 1, 1]), null);
+        assert.equal(L.fehlenderWert(4, 5, [1, 1, 1, 1], L.WUERFEL_MAX), null);
+      });
+      it("ungültige Angaben geben null", () => {
+        assert.equal(L.fehlenderWert(4, 0, []), null);
+        assert.equal(L.fehlenderWert(NaN, 5, [1]), null);
+        assert.equal(L.fehlenderWert(4, 5, null), null);
+      });
+    });
+
+    describe("ZORRO_OPTIONEN (Antwortzahlen für Olivia)", () => {
+      it("enthält die richtige Zahl genau einmal und den Durchschnitt 4 als typischen Fehler", () => {
+        const richtig = L.fehlenderWert(4, 5, [5, 4, 5, 3]);
+        assert.equal(L.ZORRO_OPTIONEN.filter(o => o === richtig).length, 1);
+        assert.ok(L.ZORRO_OPTIONEN.includes(4));
+        assert.equal(new Set(L.ZORRO_OPTIONEN).size, L.ZORRO_OPTIONEN.length);
+      });
+      it("die richtige Zahl steht nicht an erster oder letzter Stelle", () => {
+        const i = L.ZORRO_OPTIONEN.indexOf(L.fehlenderWert(4, 5, [5, 4, 5, 3]));
+        assert.ok(i > 0 && i < L.ZORRO_OPTIONEN.length - 1);
+      });
+    });
+
     describe("UEBUNG_SAETZE und uebungSatz (mehrere Startmengen für die Übung)", () => {
       const heftWerte = ["15,17,12,20", "13,15,15,14,18"];
       it("mindestens 3 Sätze, je 4 Kinder, Becher zwischen 0 und 20 ml", () => {

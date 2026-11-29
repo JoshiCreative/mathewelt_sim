@@ -161,6 +161,14 @@ Anzeige oben: eine **Etappenleiste mit Symbolen** statt „Teil 1, 2, 3". Wettbe
 - Logik im LOGIC-Block mit festem Zufall testbar (228 Tests grün). Arbeitstitel „Goldtaler-Tiefen“.
 - **Spätere Ausbauten (nicht gebaut):** Monster mit HP-Balken (Behauptung „Die größere Summe gewinnt“ widerlegen), Heiltrank mit Rückwärts-Aufgabe (Heft 2c, 4d), ausschaltbares Zeitlimit, Charakterwahl, mehr Ebenen. Noch nicht am iPad geprüft.
 
+## Etappe „Würfel“ (Heft Wettbewerb 2, 29.11.2026)
+- Entschieden von Josh: nach dem erfolgreichen Üben weiter zu den Würfeln, alles 2a bis 2c.
+- Ablauf: „Geschafft ✓“ führt mit „Weiter“ zu **Würfel ziehen** (dieselben Teams, 5 Züge, rote Würfel zählen) → **Wer war besser?** (Ergebnisse als rote Punkte, Vermutung) → **Würfel umstapeln** (Unicorns) → **Jetzt die Mathe-Asse** → **Gleich gut?** (Ø 3 und Ø 3, die Summe täuscht: 12 gegen 15) → **Warum gleich gut?** → **Team ZORRO** (rückwärts, Ø 4, Olivia gesucht = 3, Summe 20 erst über die Tipps) → **Würfel geschafft ✓** (Ende, Weg zum Freien Labor).
+- Technik: `WUERFEL_TEAMS` (Schlüssel uw, mw, zw), `fehlenderWert`, `ZORRO_OPTIONEN` im LOGIC-Block; `TEAMS` mit den Wasserwerten blieb unverändert. Säulen für Würfel 10 statt 20 Kästchen hoch mit größeren Kästchen (`body.lp-wuerfel`, `--zeilen`), Becher-Ansicht ausgeblendet. Die Wasser-Station „Geschafft ✓“ hat den Labor-Knopf nicht mehr (das Labor öffnet über die Kopfleiste).
+- Nach dem Didaktik-Prüfer: „Je mehr rote, desto besser“ ersetzt (legt die Summe nahe), Satz „Dieselben Teams treten noch einmal an“, ZORRO wird eingeführt („Ein drittes Team“), Fachwort „Durchschnitt (Ausgleichswert)“, Rückmeldung bei 2 und 5 nimmt zuerst die Wahl des Kindes auf, richtige Antwort bei „Warum gleich gut?“ nicht mehr an Stelle 3, Endseite mit Satz „Ausgleichswert oder Durchschnitt: …“.
+- Nach dem Spoiler-Prüfer: Titel „Gleich gut?“ verriet die Antwort, jetzt „Fair vergleichen“; Begründungs-Optionen neu formuliert (nicht mehr wörtlich wie bei der Wasser-Frage); Tipps und Rückmeldungen fragen „wenn alle gleich viele hätten“ statt nach unsichtbaren Säulen; Tipp 4 verweist nicht mehr auf die ausgeblendete Ansicht; ZORRO hat `summe: "tipp"`. 260 Tests grün.
+- **Offen (vom Prüfer genannt, bewusst nicht gebaut):** Heft 2a (Steckwürfel verteilen, enaktiv) fehlt am Bildschirm; der symbolische Schritt „zusammen, geteilt durch Kinder“ steht nur in Tipp 2 und in der Meldung nach dem Umstapeln; „mehrere Lösungen“ (LZ5) und Gleichgewichtspunkt (LZ6) kommen erst mit Aufgabe 3 und 5. Nicht am iPad geprüft; das Vorlesen fehlt noch.
+
 ## Reihenfolge und Arbeitsweise
 - Jeder Schritt: Test zuerst (rot), dann bauen (grün), `npm test` mit Anzahl nennen, ein Thema pro Commit auf Deutsch.
 - Plan Mode bei allem über etwa 30 Zeilen Änderung (Schritte 2 bis 8). `entwickler` und `gui-designer` **nie gleichzeitig** an `index.html`.
