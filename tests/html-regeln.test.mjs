@@ -112,6 +112,28 @@ for (const datei of toolDateien()) {
         const stationen = [...html.slice(start).matchAll(/titel: "([^"]+)"/g)].map((m) => m[1]);
         assert.deepEqual(stationen.slice(0, 3), ["Hallo!", "Die Teams", "Das Schulfest"]);
       });
+      // Freies Labor, Teilschritt B: ein Tisch ohne Teams (docs/ablaufplan-umbau-aufgabe1.md)
+      it("Freies Labor: kein Team-Vergleich mehr (Überschrift und Vergleichstext)", () => {
+        assert.doesNotMatch(html, /Simulation &(amp;)? Auswertung/);
+        assert.doesNotMatch(html, /Was fällt dir beim Vergleich auf/);
+        assert.doesNotMatch(html, /Ausgleichswerte der beiden Gruppen/);
+      });
+      it("Freies Labor: nur ein Tisch, die Mathe-Asse-Karte ist außerhalb des Lernpfads ausgeblendet", () => {
+        assert.match(html, /body:not\(\.lernpfad\)\s+\.team-card\.team-m\s*\{\s*display:\s*none/);
+        assert.match(html, /const TISCH_NAME = "Tisch";/);
+      });
+      it("Freies Labor: Presets laden Unicorns- bzw. Mathe-Asse-Werte auf den Tisch", () => {
+        assert.match(html, /onclick="loadPreset\(1\)">Unicorns-Werte</);
+        assert.match(html, /onclick="loadPreset\(2\)">Mathe-Asse-Werte</);
+        assert.doesNotMatch(html, /Medaillen-Struktur/);
+      });
+      it("Freies Labor: Einleitung und Pipette nennen keine Teams", () => {
+        const intro = html.match(/<p class="intro">([\s\S]*?)<\/p>/);
+        assert.ok(intro, "Einleitung fehlt");
+        assert.doesNotMatch(intro[1], /Team/);
+        assert.doesNotMatch(html, /Team: Keins|Team: \$\{teamSymbol\}/);
+        assert.doesNotMatch(html, /\$\{ort\}[A-Za-zÄÖÜäöüß]/, "Nach „Am Tisch“ fehlt ein Leerzeichen");
+      });
       it("Kästchen und Achse nutzen dieselbe Einheit (--einh)", () => {
         const stapel = html.match(/\.saeule \.stapel\s*\{([^}]*)\}/);
         assert.ok(stapel && /height:\s*calc\(var\(--einh\)\s*\*\s*20\)/.test(stapel[1]),

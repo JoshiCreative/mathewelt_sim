@@ -26,7 +26,7 @@ Digitale Lern-Tools (Simulationen) für Mathematik/MINT. Aktuelles Tool: **„Ma
 - - **Tipps:** Hilfen sind gestuft (ein Tipp pro Tippen auf einen großen „Tipp"-Knopf, der letzte Tipp darf die Antwort verraten). Pro Schritt legt die Station fest, ob die Summe sichtbar ist (`ja`, `nein` oder `per Tipp`).
 ## Mathe-Logik
 - Reine Rechenlogik steht in einem Block `/* LOGIC-START */ … /* LOGIC-END */` innerhalb der `index.html`, **ohne DOM-Zugriff**. Am Ende des Blocks steht `const LOGIK = { … };`. Die Tests laden genau diesen Block.
-- Regeln des Tools: Becher max. 20 ml; Pipette nur innerhalb eines Teams; Anfängermodus nur ganze Zahlen und Gesamtmenge durch Kinderzahl teilbar; Expertenmodus erlaubt Dezimalzahlen.
+- Regeln des Tools: Becher max. 20 ml; Pipette nur innerhalb eines Teams, im Freien Labor an einem Tisch (dort gibt es keine Teams); Anfängermodus nur ganze Zahlen und Gesamtmenge durch Kinderzahl teilbar; Expertenmodus erlaubt Dezimalzahlen.
 - **Erst testen, dann bauen:** Test schreiben → rot sehen → implementieren → grün.
 - Namen und erwartetes Verhalten der Logik-Funktionen stehen in `tests/shared/ausgleich.suite.mjs`.
 
