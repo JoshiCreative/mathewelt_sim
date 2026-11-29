@@ -615,6 +615,35 @@ if (L) {
       });
     });
 
+    // Lehrkraft-Option: Passwort „Arithmetik“ öffnet Sprungknöpfe zu jeder Etappe (Bequemlichkeit, kein Schutz vor Kindern,
+    // das Passwort steht im Quelltext)
+    describe("pruefeLehrkraftPasswort", () => {
+      it("„Arithmetik“ stimmt, auch mit Leerzeichen am Rand", () => {
+        assert.equal(L.pruefeLehrkraftPasswort("Arithmetik"), true);
+        assert.equal(L.pruefeLehrkraftPasswort("  Arithmetik "), true);
+      });
+      it("falsche, leere oder ungültige Eingaben stimmen nicht", () => {
+        for (const x of ["", "arithmetik", "Arithmetik1", "Arith", "Mathe", null, undefined, 123, {}]) {
+          assert.equal(L.pruefeLehrkraftPasswort(x), false, String(x));
+        }
+      });
+    });
+
+    describe("etappeStartIndex", () => {
+      const ids = ["schulfest", "schulfest", "streit", "fair", "fair", "wuerfel"];
+      it("gibt die erste Station der Etappe", () => {
+        assert.equal(L.etappeStartIndex(ids, "schulfest"), 0);
+        assert.equal(L.etappeStartIndex(ids, "streit"), 2);
+        assert.equal(L.etappeStartIndex(ids, "fair"), 3);
+        assert.equal(L.etappeStartIndex(ids, "wuerfel"), 5);
+      });
+      it("unbekannte Etappe oder ungültige Liste gibt -1", () => {
+        assert.equal(L.etappeStartIndex(ids, "seil"), -1);
+        assert.equal(L.etappeStartIndex([], "fair"), -1);
+        assert.equal(L.etappeStartIndex(null, "fair"), -1);
+      });
+    });
+
     describe("teamDaten", () => {
       it("findet Wasser-, Würfel- und Schnippen-Teams, sonst undefined", () => {
         assert.equal(L.teamDaten("u"), L.TEAMS.u);

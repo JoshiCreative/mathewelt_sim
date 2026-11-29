@@ -247,6 +247,22 @@ for (const datei of toolDateien()) {
         assert.doesNotMatch(html, /titel: "Nur eine Möglichkeit/);
         assert.doesNotMatch(html, /titel: "Gleich gut/);
       });
+      it("Lehrkraft-Dialog: Passwort nur in der Konstante, Eingabefeld als Passwortfeld, nichts wird gespeichert", () => {
+        assert.equal((html.match(/Arithmetik/g) || []).length, 1, "Das Passwort steht genau einmal im Code (nur im LOGIC-Block)");
+        assert.match(html, /id="lk-pw" type="password"/);
+        assert.match(html, /function lehrkraftSpringe\(id\)/);
+        const f = html.match(/function lehrkraftSpringe\(id\) \{([\s\S]*?)\r?\n    \}/);
+        assert.ok(f);
+        assert.doesNotMatch(f[1], /lpAntworten = |localStorage|sessionStorage/);
+        const g = html.match(/function lehrkraftPruefen\(\) \{([\s\S]*?)\r?\n    \}/);
+        assert.ok(g);
+        assert.doesNotMatch(g[1], /localStorage|sessionStorage/);
+      });
+      it("Der Lehrkraft-Knopf ist in der Kopfleiste und im Willkommensfenster erreichbar, kein Labor-Zugang ohne Passwort aus dem Willkommensfenster", () => {
+        assert.match(html, /id="btn-lehrkraft"/);
+        assert.match(html, /onclick="lehrkraftOeffnen\(\)">Für Lehrkräfte</);
+        assert.doesNotMatch(html, /onclick="lehrkraftLabor\(\)">Freies Labor \(für Lehrkräfte\)/);
+      });
       it("Textfeld im Labor hat tippbare Satzanfänge", () => {
         assert.match(html, /function satzanfang\(text\)/);
         assert.ok((html.match(/onclick="satzanfang\('/g) || []).length >= 3);

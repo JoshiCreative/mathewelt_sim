@@ -184,6 +184,12 @@ Anzeige oben: eine **Etappenleiste mit Symbolen** statt „Teil 1, 2, 3". Wettbe
 - Nach den Prüfern: Tipp 1 bei „Was bedeutet 14?“ verriet die richtige Option fast wörtlich (jetzt erst die Zahlen, der Satz zur gleichen Verteilung ist der letzte Tipp); „Rechnen“-Tipp 2 nannte schon „durch 4“; die ZORRO-Summen sind jetzt Fehlertypen (18 = 13 plus 5, 13 = Durchschnitt, 52 = 13 mal 4) statt 60 und 70, zwischen denen 65 erratbar war; die gesuchte 14 stand als erster genannter Partner-Wert da (jetzt 9, 11, 15, 16); Sprache „wenn alle gleich oft springen“; Merkkasten mit „nicht der beste Wert“.
 - **Offen (Didaktik-Prüfer, nicht gebaut):** Partnertausch mit echten Säulen und verstellbarer fünfter Säule statt Auswahlfrage; die Mathe-Asse nur rechnen lassen, um die Wiederholung zu brechen; Wasser kommt in dieser Etappe nicht mehr vor (LZ7).
 
+## Lehrkraft-Option: Sprung zu jeder Etappe (29.11.2026, auf Joshs Wunsch)
+- Knopf 🔑 in der Kopfleiste (Lernpfad und Labor) und „Für Lehrkräfte“ im Willkommensfenster öffnen einen Dialog. Nach dem Passwort stehen Sprungknöpfe für alle Etappen (Schulfest bis Seilspringen) und das Freie Labor bereit. Der Sprung setzt nur die Station; Antworten werden nicht zurückgesetzt. Wer das Passwort kennt, darf auch ins Labor (`laborFrei`).
+- **Ehrlich zur Sicherheit:** Das Passwort „Arithmetik“ steht im Quelltext (`LEHRKRAFT_PASSWORT` im LOGIC-Block). Es hält Kinder nur vom Zufall ab, nicht von jemandem, der in den Quelltext schaut. Es schützt keine Daten, denn es werden keine gespeichert (Eingabe wird nach dem Prüfen geleert, nichts in `localStorage` oder `sessionStorage`).
+- Das Freie Labor ist aus dem Willkommensfenster nicht mehr ohne Passwort erreichbar (vorher gab es dort einen offenen Lehrkraft-Knopf).
+- Nach einem Sprung ist „Weiter“ gesperrt, bis die Frage der Station beantwortet ist; wer weiter springen will, nutzt den Dialog erneut.
+
 ## Reihenfolge und Arbeitsweise
 - Jeder Schritt: Test zuerst (rot), dann bauen (grün), `npm test` mit Anzahl nennen, ein Thema pro Commit auf Deutsch.
 - Plan Mode bei allem über etwa 30 Zeilen Änderung (Schritte 2 bis 8). `entwickler` und `gui-designer` **nie gleichzeitig** an `index.html`.

@@ -505,6 +505,11 @@
     }
 
     .btn-modus { margin-left: auto; min-height: 48px; }
+    .btn-lehrkraft { min-height: 44px; min-width: 44px; padding: 6px 10px; }
+    .lk-feld { display: block; width: 100%; max-width: 320px; min-height: 48px; margin: 6px 0 10px; padding: 8px 12px; font: inherit; border: 2px solid var(--line); border-radius: 10px; }
+    .lk-feld:focus { outline: none; border-color: var(--fokus); box-shadow: 0 0 0 3px var(--fokus-schein); }
+    .lk-etappen { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 10px; }
+    .lk-etappen button { min-height: 44px; }
 
     body:not(.lernpfad) .lp-nur { display: none; }
     body.lernpfad header .intro,
@@ -1018,6 +1023,7 @@
       <button class="btn-small secondary lehrkraft-presets" onclick="loadPreset(1)">Unicorns-Werte</button>
       <button class="btn-small secondary lehrkraft-presets" onclick="loadPreset(2)">Mathe-Asse-Werte</button>
       <button class="secondary btn-modus" id="btn-modus" onclick="modusWechseln()">Zum Lernpfad</button>
+      <button class="secondary btn-lehrkraft" id="btn-lehrkraft" onclick="lehrkraftOeffnen()" aria-label="Für Lehrkräfte">🔑</button>
     </div>
     <p id="meldung-preset" class="aktions-meldung" role="status" aria-live="polite"></p>
   </header>
@@ -1212,8 +1218,26 @@
       </div>
       <p class="willkommen-klein">Am besten zu zweit oder zu dritt: Vergleicht eure Ideen.</p>
       <div class="willkommen-labor">
-        <button class="lp-knopf labor-klein" onclick="lehrkraftLabor()">Freies Labor (für Lehrkräfte)</button>
+        <button class="lp-knopf labor-klein" onclick="lehrkraftOeffnen()">Für Lehrkräfte</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Lehrkraft-Dialog: Passwort, danach Sprungknöpfe zu jeder Etappe und zum Freien Labor (gefüllt von lehrkraftListe) -->
+  <div id="lehrkraft" class="willkommen" role="dialog" aria-modal="true" aria-labelledby="lehrkraft-titel" hidden>
+    <div class="willkommen-karte">
+      <h2 id="lehrkraft-titel">Für Lehrkräfte 🔑</h2>
+      <form id="lk-form" onsubmit="lehrkraftPruefen(); return false;">
+        <label for="lk-pw">Passwort:</label>
+        <input id="lk-pw" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" class="lk-feld">
+        <div class="button-row"><button type="submit" class="lp-knopf">Öffnen</button></div>
+      </form>
+      <p id="lk-meldung" class="aktions-meldung" role="status" aria-live="polite"></p>
+      <div id="lk-liste" hidden>
+        <p>Springe direkt zu einem Teil des Lernpfads:</p>
+        <div id="lk-etappen" class="lk-etappen"></div>
+      </div>
+      <div class="button-row"><button type="button" class="lp-knopf zweit" onclick="lehrkraftSchliessen()">Schließen</button></div>
     </div>
   </div>
 
@@ -1685,6 +1709,17 @@
       return ids.map((_, i) => pos < 0 ? "offen" : i < pos ? "fertig" : i === pos ? (pause ? "fertig" : "aktiv") : "offen");
     }
 
+    // Lehrkraft-Option: Das Passwort öffnet Sprungknöpfe zu jeder Etappe. Es ist eine Bequemlichkeit und kein Schutz:
+    // Es steht im Quelltext und schützt nichts Persönliches (es werden keine Daten gespeichert).
+    const LEHRKRAFT_PASSWORT = "Arithmetik";
+    function pruefeLehrkraftPasswort(eingabe) {
+      return typeof eingabe === "string" && eingabe.trim() === LEHRKRAFT_PASSWORT;
+    }
+    // Index der ersten Station einer Etappe (stationsEtappen = Etappen-Ids aller Stationen in Reihenfolge), sonst -1
+    function etappeStartIndex(stationsEtappen, id) {
+      return Array.isArray(stationsEtappen) ? stationsEtappen.indexOf(id) : -1;
+    }
+
     // Welche Etappen haben Stationen? Ergebnis in ETAPPEN-Reihenfolge, ohne Doppelte und ohne unbekannte Ids.
     // So wächst die Leiste mit dem Umbau und springt nie rückwärts.
     function sichtbareEtappen(stationsEtappen) {
@@ -1701,7 +1736,8 @@
                     UEBUNG_SAETZE, UEBUNG_START_SCHAETZUNG, uebungSatz,
                     WUERFEL_MAX, WUERFEL_ZEILEN, WUERFEL_TEAMS, ZORRO_OPTIONEN, fehlenderWert,
                     SCHNIPPEN_ZEILEN, SCHNIPPEN_TEAMS, teamDaten, summeAusDurchschnitt, ZORRO_SUMMEN,
-                    SEIL_TEAMS, PARTNER_WERTE, SEIL_SUMMEN, SEIL_PARTNER_OPTIONEN };
+                    SEIL_TEAMS, PARTNER_WERTE, SEIL_SUMMEN, SEIL_PARTNER_OPTIONEN,
+                    pruefeLehrkraftPasswort, etappeStartIndex };
     /* LOGIC-END */
 
     // Start-Presets angepasst, damit die Summen glatt durch die Kinder-Anzahl teilbar sind!
@@ -4206,7 +4242,53 @@
       laborKnopfAktualisieren();
     }
 
-    // Lehrkraft-Zugang aus dem Willkommensfenster
+    // Lehrkraft-Dialog: Passwort prüfen, dann Sprungknöpfe zu jeder Etappe (nur in dieser Sitzung, nichts wird gespeichert)
+    function lehrkraftOeffnen() {
+      document.getElementById("lk-pw").value = "";
+      document.getElementById("lk-meldung").textContent = "";
+      document.getElementById("lk-form").hidden = false;
+      document.getElementById("lk-liste").hidden = true;
+      document.getElementById("lehrkraft").hidden = false;
+      document.getElementById("lk-pw").focus();
+    }
+    function lehrkraftSchliessen() {
+      document.getElementById("lehrkraft").hidden = true;
+      document.getElementById("lk-pw").value = ""; // Eingabe nicht stehen lassen
+    }
+    function lehrkraftPruefen() {
+      const pw = document.getElementById("lk-pw");
+      if (!pruefeLehrkraftPasswort(pw.value)) {
+        document.getElementById("lk-meldung").textContent = "Das Passwort stimmt nicht.";
+        pw.select();
+        return;
+      }
+      pw.value = "";
+      document.getElementById("lk-meldung").textContent = "";
+      document.getElementById("lk-form").hidden = true;
+      const sicht = sichtbareEtappen(LP_STATIONEN.map((s) => s.etappe));
+      document.getElementById("lk-etappen").innerHTML = sicht.map((id) => {
+        const e = ETAPPEN.find((x) => x.id === id);
+        return `<button type="button" class="lp-knopf zweit" onclick="lehrkraftSpringe('${id}')">${e.symbol} ${e.name}</button>`;
+      }).join("") + `<button type="button" class="lp-knopf" onclick="lehrkraftSchliessen(); lehrkraftLabor()">🧪 Freies Labor</button>`;
+      document.getElementById("lk-liste").hidden = false;
+    }
+    // Springt zur ersten Station einer Etappe. Die Antworten bleiben, wie sie sind (kein Zurücksetzen).
+    function lehrkraftSpringe(id) {
+      const i = etappeStartIndex(LP_STATIONEN.map((s) => s.etappe), id);
+      if (i < 0) return;
+      lehrkraftSchliessen();
+      if (modus !== "lernpfad") modusWaehlen("lernpfad", true);
+      spiel.aktiv = false;
+      laborFrei = true; // wer das Passwort kennt, darf auch ins Labor
+      laborKnopfAktualisieren();
+      lpSchritt = i;
+      lpStartwerteSichern();
+      lpSaeulenAnsichtReset();
+      lpZeigen();
+      window.scrollTo(0, 0);
+    }
+
+    // Lehrkraft-Zugang ins Freie Labor (aus dem Lehrkraft-Dialog, nach dem Passwort)
     function lehrkraftLabor() {
       laborFrei = true;
       modusWaehlen("labor");
