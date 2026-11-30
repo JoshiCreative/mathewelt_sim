@@ -687,6 +687,24 @@ if (L) {
       });
     });
 
+    // Rechnungen "Summe geteilt durch Anzahl" werden als echter Bruch gezeigt (Fachdidaktik: kein "…, geteilt durch 7" als Text)
+    describe("bruch (Bruchdarstellung für Rechnungen)", () => {
+      it("Zähler oben, Nenner unten, mit Bruchstrich-Klassen", () => {
+        const h = L.bruch(64, 4);
+        assert.match(h, /<span class="bz">64<\/span>/);
+        assert.match(h, /<span class="bn">4<\/span>/);
+        assert.match(h, /class="bruch"/);
+      });
+      it("Vorlese-Text: „64 geteilt durch 4“, Malpunkt wird zu „mal“", () => {
+        assert.match(L.bruch(64, 4), /aria-label="64 geteilt durch 4"/);
+        assert.match(L.bruch("12·1 + 13·2", 7), /aria-label="12 mal 1 \+ 13 mal 2 geteilt durch 7"/);
+        assert.match(L.bruch("4 · 14 + 5 · 16", 9), /aria-label="4 mal 14 \+ 5 mal 16 geteilt durch 9"/);
+      });
+      it("ist als Mathe-Element für Vorlese-Software gekennzeichnet", () => {
+        assert.match(L.bruch(1, 2), /role="math"/);
+      });
+    });
+
     // Heft Wettbewerb 6 „Klassendurchschnitt“: 25 Kinder der 6a, Weite in cm
     describe("KLASSE (Heft Wettbewerb 6)", () => {
       const K = () => L.KLASSE;

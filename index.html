@@ -866,6 +866,10 @@
     .lp-hdiag .hsp { display: flex; flex-direction: column; align-items: center; flex: 1; max-width: 64px; }
     .lp-hdiag .hstapel { display: flex; flex-direction: column-reverse; align-items: center; min-height: 72px; width: 100%; }
     .lp-hdiag .hstapel i { display: block; flex: none; width: 22px; height: 22px; background: var(--kaestchen); border: 2px solid var(--kontur); border-radius: 3px; box-sizing: border-box; }
+    /* Bruch: Zähler oben, Bruchstrich, Nenner unten (Rechnung "Summe geteilt durch Anzahl") */
+    .bruch { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; text-align: center; line-height: 1.3; margin: 0 0.25em; max-width: 100%; }
+    .bruch .bz { border-bottom: 2px solid currentColor; padding: 0 0.35em 0.1em; white-space: normal; }
+    .bruch .bn { padding: 0.1em 0.35em 0; }
     .lp-hdiag.klasse { gap: 3px; }
     .lp-hdiag .hmarke { width: 100%; text-align: center; font-weight: 800; line-height: 1.2; min-height: 1.2em; }
     .lp-hdiag .hwert { width: 100%; text-align: center; font-weight: 800; border-top: 3px solid var(--kontur); padding-top: 2px; }
@@ -1821,6 +1825,14 @@
       return m === null ? null : m.links > m.rechts ? "links" : m.rechts > m.links ? "rechts" : "gleich";
     }
 
+    // Rechnung "Zähler geteilt durch Nenner" als echter Bruch (Zähler oben, Strich, Nenner unten). Fachdidaktisch ist
+    // "..., geteilt durch 7" als Text nicht akzeptabel. Für Vorlese-Software steht der Satz im aria-label ("mal" statt Malpunkt).
+    // Der Zähler darf mehrere Rechenschritte enthalten (z. B. "12·1 + 13·2") und bricht bei Platzmangel um.
+    function bruch(zaehler, nenner) {
+      const vorlesen = `${zaehler} geteilt durch ${nenner}`.replace(/\s*[·⋅]\s*/g, " mal ");
+      return `<span class="bruch" role="math" aria-label="${vorlesen}"><span class="bz">${zaehler}</span><span class="bn">${nenner}</span></span>`;
+    }
+
     // Lehrkraft-Option: Das Passwort öffnet Sprungknöpfe zu jeder Etappe. Es ist eine Bequemlichkeit und kein Schutz:
     // Es steht im Quelltext und schützt nichts Persönliches (es werden keine Daten gespeichert).
     const LEHRKRAFT_PASSWORT = "Arithmetik";
@@ -1853,7 +1865,7 @@
                     HAEUFIGKEIT, TABELLE_ANZAHL_OPTIONEN, summeHaeufigkeit, haeufigkeitGesamt, werteAusHaeufigkeit,
                     durchschnittAusHaeufigkeit, auf1Stelle, gleichgewichtsmoment, gleichgewichtNaechster,
                     KLASSE, KLASSE_ANZAHL_OPTIONEN, KLASSE_SCHAETZ_OPTIONEN, KLASSE_DURCHSCHNITT_OPTIONEN,
-                    KLASSE_SUMME_OPTIONEN, haeufigkeitVon, momentSeiten, kinderSeiten, schwerereSeite };
+                    KLASSE_SUMME_OPTIONEN, haeufigkeitVon, momentSeiten, kinderSeiten, schwerereSeite, bruch };
     /* LOGIC-END */
 
     // Start-Presets angepasst, damit die Summen glatt durch die Kinder-Anzahl teilbar sind!
@@ -2944,11 +2956,11 @@
         geloest: () => lpAntworten.rechnung === 2,
         auftrag: () => `Welche Rechnung ergibt den Ausgleichswert der <strong>${TEAMS.m.name}</strong>?`,
         inhalt: () => lpFrage("rechnung",
-          [`${summe(TEAMS.m.start)} geteilt durch ${TEAMS.u.start.length}`,
+          [bruch(summe(TEAMS.m.start), TEAMS.u.start.length),
            `${TEAMS.m.start.join(" + ")}`,
-           `${summe(TEAMS.m.start)} geteilt durch ${TEAMS.m.start.length}`,
+           bruch(summe(TEAMS.m.start), TEAMS.m.start.length),
            `${Math.max(...TEAMS.m.start)} minus ${Math.min(...TEAMS.m.start)}`], 2,
-          `Genau. ${summe(TEAMS.m.start)} geteilt durch ${TEAMS.m.start.length} ist ${ausgleichswert(TEAMS.m.start)}. So viele ml hat jedes Kind bei den ${TEAMS.m.name}.`,
+          `Genau. ${bruch(summe(TEAMS.m.start), TEAMS.m.start.length)} = ${ausgleichswert(TEAMS.m.start)}. So viele ml hat jedes Kind bei den ${TEAMS.m.name}.`,
           { 0: `Du hast durch ${TEAMS.u.start.length} geteilt. Zähle die Kinder der ${TEAMS.m.name} noch einmal.`,
             1: "Das ist nur das Zusammenzählen. Es fehlt noch der zweite Schritt: auf die Kinder verteilen.",
             3: "Das ist der Unterschied zwischen dem höchsten und dem niedrigsten Wert. Der Ausgleichswert verteilt alles gerecht auf alle Kinder." }),
@@ -3068,8 +3080,8 @@
         inhalt: () => `
           <p>Die Menge bleibt gleich. Sie wird nur gerecht verteilt.</p>
           <p class="lp-erklaerung"><strong>Ausgleichswert:</strong> alles zusammenzählen und durch die Anzahl teilen.<br>
-          ${TEAMS.u.name}: ${summe(TEAMS.u.start)} geteilt durch ${TEAMS.u.start.length} ist ${ausgleichswert(TEAMS.u.start)}.<br>
-          ${TEAMS.m.name}: ${summe(TEAMS.m.start)} geteilt durch ${TEAMS.m.start.length} ist ${ausgleichswert(TEAMS.m.start)}.</p>
+          ${TEAMS.u.name}: ${bruch(summe(TEAMS.u.start), TEAMS.u.start.length)} = ${ausgleichswert(TEAMS.u.start)}<br>
+          ${TEAMS.m.name}: ${bruch(summe(TEAMS.m.start), TEAMS.m.start.length)} = ${ausgleichswert(TEAMS.m.start)}</p>
           <p>Auf dem Schulfest gibt es noch einen Wettbewerb. Tippe auf „Weiter“.</p>`,
         sperre: () => null
       },
@@ -3370,7 +3382,7 @@
         geloest: () => lpGestapelt && !alleGleich(lpSaeulenIst()),
         auftrag: () => "Das sind die Weiten von ZORRO, alle 20 cm. Mach die Säulen <strong>verschieden hoch</strong>. Die Summe bleibt dabei gleich.",
         inhalt: () => (lpGestapelt && !alleGleich(lpSaeulenIst()))
-          ? `<div class="lp-erklaerung">Jetzt haben nicht alle gleich viel. Zusammen sind es immer noch ${summe(lpSaeulenIst())} cm, geteilt durch ${lpSaeulenIst().length} ist ${ausgleichswert(lpSaeulenIst())}. Der Durchschnitt bleibt ${ausgleichswert(lpSaeulenIst())}. Es gibt viele Möglichkeiten, zum Beispiel 18, 19, 20, 21 und 22.</div>` + lpChrisText()
+          ? `<div class="lp-erklaerung">Jetzt haben nicht alle gleich viel. Zusammen sind es immer noch ${summe(lpSaeulenIst())} cm: ${bruch(summe(lpSaeulenIst()), lpSaeulenIst().length)} = ${ausgleichswert(lpSaeulenIst())}. Der Durchschnitt bleibt ${ausgleichswert(lpSaeulenIst())}. Es gibt viele Möglichkeiten, zum Beispiel 18, 19, 20, 21 und 22.</div>` + lpChrisText()
           : "",
         sperre: () => (lpGestapelt && !alleGleich(lpSaeulenIst())) ? null : "Stapel um, bis nicht mehr alle Säulen gleich hoch sind."
       },
@@ -3403,8 +3415,8 @@
           <p class="lp-erklaerung"><strong>Merke:</strong> Der Durchschnitt (Ausgleichswert) sagt, wie viel jedes Kind hätte, wenn alle gleich viel hätten. Er muss nicht der Wert von einem Kind sein und ist nicht der Höchstwert.</p>
           <p class="lp-erklaerung"><strong>Zeichnen:</strong> Säulen umstapeln, bis alle gleich hoch sind.</p>
           <p class="lp-erklaerung"><strong>Rechnen:</strong> alles zusammenzählen, geteilt durch die Zahl der Kinder.<br>
-          ${TEAMS.u.name}: ${summe(SCHNIPPEN_TEAMS.us.start)} geteilt durch ${SCHNIPPEN_TEAMS.us.start.length} ist ${ausgleichswert(SCHNIPPEN_TEAMS.us.start)}.<br>
-          ${TEAMS.m.name}: ${summe(SCHNIPPEN_TEAMS.ms.start)} geteilt durch ${SCHNIPPEN_TEAMS.ms.start.length} ist ${ausgleichswert(SCHNIPPEN_TEAMS.ms.start)}.</p>
+          ${TEAMS.u.name}: ${bruch(summe(SCHNIPPEN_TEAMS.us.start), SCHNIPPEN_TEAMS.us.start.length)} = ${ausgleichswert(SCHNIPPEN_TEAMS.us.start)}<br>
+          ${TEAMS.m.name}: ${bruch(summe(SCHNIPPEN_TEAMS.ms.start), SCHNIPPEN_TEAMS.ms.start.length)} = ${ausgleichswert(SCHNIPPEN_TEAMS.ms.start)}</p>
           <p>Ein Wettbewerb kommt noch. Tippe auf „Weiter“.</p>`,
         sperre: () => null
       },
@@ -3482,8 +3494,8 @@
         inhalt: () => {
           const z = SEIL_TEAMS.uj.start.join(" + ");
           return lpFrage("seilRechnung",
-            [`${z}, geteilt durch ${SEIL_TEAMS.uj.start.length}`, `${z}, geteilt durch ${SEIL_TEAMS.uj.start.length + 1}`, `${z}, mal ${SEIL_TEAMS.uj.start.length}`], 0,
-            `Genau. ${summe(SEIL_TEAMS.uj.start)} geteilt durch ${SEIL_TEAMS.uj.start.length} ist ${ausgleichswert(SEIL_TEAMS.uj.start)}.`,
+            [bruch(z, SEIL_TEAMS.uj.start.length), bruch(z, SEIL_TEAMS.uj.start.length + 1), `(${z}) · ${SEIL_TEAMS.uj.start.length}`], 0,
+            `Genau. ${bruch(summe(SEIL_TEAMS.uj.start), SEIL_TEAMS.uj.start.length)} = ${ausgleichswert(SEIL_TEAMS.uj.start)}.`,
             { 1: "Zähle die Unicorns noch einmal. Durch wie viele Kinder teilt man? Der Tipp-Knopf hilft dir.",
               2: "Beim Ausgleichswert wird die Summe geteilt, nicht malgenommen. Wie verteilt man gerecht? Der Tipp-Knopf hilft dir." });
         },
@@ -3571,7 +3583,7 @@
         geloest: () => lpGestapelt && !alleGleich(lpSaeulenIst()),
         auftrag: () => "Das sind die Sprünge von ZORRO, alle 13. Mach die Säulen <strong>verschieden hoch</strong>. Die Summe bleibt dabei gleich.",
         inhalt: () => (lpGestapelt && !alleGleich(lpSaeulenIst()))
-          ? `<div class="lp-erklaerung">Jetzt haben nicht alle gleich viel. Zusammen sind es immer noch ${summe(lpSaeulenIst())} Sprünge, geteilt durch ${lpSaeulenIst().length} ist ${ausgleichswert(lpSaeulenIst())}. Der Durchschnitt bleibt ${ausgleichswert(lpSaeulenIst())}. Es gibt viele Möglichkeiten, zum Beispiel 10, 11, 12, 13 und 19.</div>`
+          ? `<div class="lp-erklaerung">Jetzt haben nicht alle gleich viel. Zusammen sind es immer noch ${summe(lpSaeulenIst())} Sprünge: ${bruch(summe(lpSaeulenIst()), lpSaeulenIst().length)} = ${ausgleichswert(lpSaeulenIst())}. Der Durchschnitt bleibt ${ausgleichswert(lpSaeulenIst())}. Es gibt viele Möglichkeiten, zum Beispiel 10, 11, 12, 13 und 19.</div>`
           : "",
         sperre: () => (lpGestapelt && !alleGleich(lpSaeulenIst())) ? null : "Stapel um, bis nicht mehr alle Säulen gleich hoch sind."
       },
@@ -3608,7 +3620,7 @@
         titel: "Wie viele Möglichkeiten?",
         summe: "nein",
         tipps: ["Probiere eine andere Zahl für das fünfte Kind, zum Beispiel 15. Ist der Durchschnitt dann noch 13?",
-                "Bei 15 wären es zusammen 66. Geteilt durch 5 ist das nicht 13."],
+                `Bei 15 wären es zusammen 66. ${bruch(66, 5)} ist nicht 13.`],
         geloest: () => lpAntworten.seilEine === 1,
         auftrag: () => `Die vier Werte stehen fest (${PARTNER_WERTE.join(", ")}). <strong>Gibt es für das fünfte Kind mehr als eine Möglichkeit?</strong>`,
         inhalt: () => lpFrage("seilEine",
@@ -3627,8 +3639,8 @@
         auftrag: () => "",
         inhalt: () => `
           <p class="lp-erklaerung"><strong>Merke:</strong> Der Durchschnitt sagt, wie viele Sprünge jedes Kind hätte, wenn alle gleich oft springen.<br>
-          ${TEAMS.u.name}: ${summe(SEIL_TEAMS.uj.start)} geteilt durch ${SEIL_TEAMS.uj.start.length} ist ${ausgleichswert(SEIL_TEAMS.uj.start)}.<br>
-          ${TEAMS.m.name}: ${summe(SEIL_TEAMS.mj.start)} geteilt durch ${SEIL_TEAMS.mj.start.length} ist ${ausgleichswert(SEIL_TEAMS.mj.start)}.</p>
+          ${TEAMS.u.name}: ${bruch(summe(SEIL_TEAMS.uj.start), SEIL_TEAMS.uj.start.length)} = ${ausgleichswert(SEIL_TEAMS.uj.start)}<br>
+          ${TEAMS.m.name}: ${bruch(summe(SEIL_TEAMS.mj.start), SEIL_TEAMS.mj.start.length)} = ${ausgleichswert(SEIL_TEAMS.mj.start)}</p>
           <p class="lp-erklaerung">Der Durchschnitt (${ausgleichswert(SEIL_TEAMS.uj.start)}) ist nicht der beste Wert (${Math.max(...SEIL_TEAMS.uj.start)}).</p>
           <p class="lp-erklaerung"><strong>Rückwärts:</strong> Durchschnitt mal Anzahl der Kinder ist die Summe. Nur die Summe ist festgelegt: viele Möglichkeiten. Fehlt nur ein Wert: genau eine.</p>
           <p>Jetzt werden beide Teams zusammengezählt. Tippe auf „Weiter“.</p>`,
@@ -3710,10 +3722,10 @@
           const malen = HAEUFIGKEIT.werte.map((w, i) => g[i] > 0 ? `${w}·${g[i]}` : null).filter(Boolean);
           const teile = HAEUFIGKEIT.werte.map((w, i) => w * g[i]).filter((x) => x > 0);
           return lpFrage("tabRechnung",
-            [`${malen.join(" + ")}, geteilt durch ${HAEUFIGKEIT.werte.length}`,
-             `${HAEUFIGKEIT.werte.join(" + ")}, geteilt durch ${HAEUFIGKEIT.werte.length}`,
-             `${malen.join(" + ")}, geteilt durch ${n}`], 2,
-            `Genau. Alle Sprünge zusammen sind ${teile.join(" + ")}, das sind ${summe(teile)}. Geteilt durch ${n} Kinder.`,
+            [bruch(malen.join(" + "), HAEUFIGKEIT.werte.length),
+             bruch(HAEUFIGKEIT.werte.join(" + "), HAEUFIGKEIT.werte.length),
+             bruch(malen.join(" + "), n)], 2,
+            `Genau. Alle Sprünge zusammen sind ${teile.join(" + ")}, das sind ${summe(teile)}. Das wird durch ${n} Kinder geteilt: ${bruch(summe(teile), n)}.`,
             { 0: "Die Malaufgaben stimmen. Aber es sind nicht so viele Kinder wie Sprungzahlen. Durch wie viele Kinder teilt man? Der Tipp-Knopf hilft dir.",
               1: "Hier fehlt, wie oft jede Sprungzahl vorkommt. Und es sind nicht so viele Kinder wie Sprungzahlen. Der Tipp-Knopf hilft dir." });
         },
@@ -3730,9 +3742,9 @@
         tipps: [`Was ist ${SEIL_TEAMS.uj.start.length} · ${ausgleichswert(SEIL_TEAMS.uj.start)}? Das sind alle Sprünge der Unicorns.`,
                 `${SEIL_TEAMS.mj.start.length} · ${ausgleichswert(SEIL_TEAMS.mj.start)} sind alle Sprünge der Mathe-Asse. Was ergibt beides zusammen?`],
         geloest: () => lpAntworten.tabWeg === 0,
-        auftrag: () => `Sarah rechnet so: <strong>${SEIL_TEAMS.uj.start.length} · ${ausgleichswert(SEIL_TEAMS.uj.start)} + ${SEIL_TEAMS.mj.start.length} · ${ausgleichswert(SEIL_TEAMS.mj.start)}</strong>, geteilt durch ${summeHaeufigkeit(haeufigkeitGesamt(HAEUFIGKEIT.u, HAEUFIGKEIT.m))}. Passt das?`,
+        auftrag: () => `Sarah rechnet so: <strong>${bruch(`${SEIL_TEAMS.uj.start.length} · ${ausgleichswert(SEIL_TEAMS.uj.start)} + ${SEIL_TEAMS.mj.start.length} · ${ausgleichswert(SEIL_TEAMS.mj.start)}`, summeHaeufigkeit(haeufigkeitGesamt(HAEUFIGKEIT.u, HAEUFIGKEIT.m)))}</strong> Passt das?`,
         inhalt: () => lpFrage("tabWeg", ["Ja, das passt", "Nein, das passt nicht"], 0,
-          `Ja. ${SEIL_TEAMS.uj.start.length} Unicorns mit je ${ausgleichswert(SEIL_TEAMS.uj.start)} sind ${summe(SEIL_TEAMS.uj.start)}, ${SEIL_TEAMS.mj.start.length} Mathe-Asse mit je ${ausgleichswert(SEIL_TEAMS.mj.start)} sind ${summe(SEIL_TEAMS.mj.start)}. Zusammen ${summe(SEIL_TEAMS.uj.start) + summe(SEIL_TEAMS.mj.start)}, geteilt durch alle Kinder.`,
+          `Ja. ${SEIL_TEAMS.uj.start.length} Unicorns mit je ${ausgleichswert(SEIL_TEAMS.uj.start)} sind ${summe(SEIL_TEAMS.uj.start)}, ${SEIL_TEAMS.mj.start.length} Mathe-Asse mit je ${ausgleichswert(SEIL_TEAMS.mj.start)} sind ${summe(SEIL_TEAMS.mj.start)}. Zusammen ${summe(SEIL_TEAMS.uj.start) + summe(SEIL_TEAMS.mj.start)}. Das wird durch alle Kinder geteilt: ${bruch(summe(SEIL_TEAMS.uj.start) + summe(SEIL_TEAMS.mj.start), summeHaeufigkeit(haeufigkeitGesamt(HAEUFIGKEIT.u, HAEUFIGKEIT.m)))}.`,
           { 1: "Prüfe es: Wie viele Sprünge machen die Unicorns zusammen und wie viele die Mathe-Asse? Der Tipp-Knopf hilft dir." }),
         sperre: () => lpAntworten.tabWeg === 0 ? null
           : lpAntworten.tabWeg === undefined ? "Wähle zuerst eine Antwort." : "Probiere es noch einmal."
@@ -3811,7 +3823,7 @@
           const d = String(auf1Stelle(durchschnittAusHaeufigkeit(HAEUFIGKEIT.werte, g))).replace(".", ",");
           return `
           <p class="lp-erklaerung"><strong>Wert und Häufigkeit:</strong> Die Zahl unter einem Wert sagt, wie viele Kinder ihn geschafft haben. Alle Häufigkeiten zusammen sind die Zahl der Kinder (${alle.length}).</p>
-          <p class="lp-erklaerung"><strong>Durchschnitt:</strong> ${summe(alle)} geteilt durch ${alle.length} ist ungefähr ${d}. Er muss keine ganze Zahl sein und ist nicht der häufigste Wert (${haeufigsterWert(alle)}). Er ist der Gleichgewichtspunkt: Dort ist die Wippe links und rechts gleich schwer.</p>
+          <p class="lp-erklaerung"><strong>Durchschnitt:</strong> ${bruch(summe(alle), alle.length)} ist ungefähr ${d}. Er muss keine ganze Zahl sein und ist nicht der häufigste Wert (${haeufigsterWert(alle)}). Er ist der Gleichgewichtspunkt: Dort ist die Wippe links und rechts gleich schwer.</p>
           <p class="lp-erklaerung">Der Durchschnitt ist wie vorher der Ausgleichswert: So viel hätte jedes Kind, wenn alle gleich viele hätten.</p>
           <p>Jetzt schnippt die ganze Klasse. Tippe auf „Weiter“.</p>`;
         },
@@ -3906,7 +3918,7 @@
         breit: true,
         tipps: ["Der Durchschnitt ist der Ausgleichswert: So viel hätte jedes Kind, wenn alle gleich weit geschnippt hätten.",
                 "Verteile die Summe gerecht auf alle Kinder: Teile sie durch die Zahl der Kinder.",
-                `${summe(werteAusHaeufigkeit(KLASSE.werte, KLASSE.h))} : ${summeHaeufigkeit(KLASSE.h)} = ${durchschnittAusHaeufigkeit(KLASSE.werte, KLASSE.h)}.`],
+                `${bruch(summe(werteAusHaeufigkeit(KLASSE.werte, KLASSE.h)), summeHaeufigkeit(KLASSE.h))} = ${durchschnittAusHaeufigkeit(KLASSE.werte, KLASSE.h)}.`],
         geloest: () => lpAntworten.klDurchschnitt === KLASSE_DURCHSCHNITT_OPTIONEN.indexOf(durchschnittAusHaeufigkeit(KLASSE.werte, KLASSE.h)),
         auftrag: () => `Alle Kinder zusammen schnippen ${summe(werteAusHaeufigkeit(KLASSE.werte, KLASSE.h))} cm. Es sind ${summeHaeufigkeit(KLASSE.h)} Kinder. <strong>Wie groß ist der Durchschnitt?</strong>`,
         inhalt: () => {
@@ -3923,7 +3935,7 @@
           });
           const geloest = lpAntworten.klDurchschnitt === KLASSE_DURCHSCHNITT_OPTIONEN.indexOf(d);
           return lpKlassenDiagramm(geloest ? d : null, "Durchschnitt") + lpFrage("klDurchschnitt", KLASSE_DURCHSCHNITT_OPTIONEN.map(zahlText), KLASSE_DURCHSCHNITT_OPTIONEN.indexOf(d),
-            `Genau. ${summe(alle)} : ${n} = ${d}. Der Durchschnitt ist ${d} cm.`, nochmal)
+            `Genau. ${bruch(summe(alle), n)} = ${d}. Der Durchschnitt ist ${d} cm.`, nochmal)
             + (lpAntworten.klDurchschnitt === KLASSE_DURCHSCHNITT_OPTIONEN.indexOf(d) ? lpKlasseSchaetzText() : "");
         },
         sperre: () => lpAntworten.klDurchschnitt === KLASSE_DURCHSCHNITT_OPTIONEN.indexOf(durchschnittAusHaeufigkeit(KLASSE.werte, KLASSE.h)) ? null
@@ -4038,7 +4050,7 @@
         breit: true,
         tipps: ["Wie weit schnippt das Kind mit dem kleinsten Wert, wie weit das mit dem größten?",
                 "Die Mitte rechnest du so: kleinster Wert plus größter Wert, geteilt durch 2.",
-                () => { const alle = werteAusHaeufigkeit(KLASSE.werte, KLASSE.h); return `(${Math.min(...alle)} + ${Math.max(...alle)}) : 2 = ${zahlText(mitteMinMax(alle))}. Der Durchschnitt ist ${durchschnittAusHaeufigkeit(KLASSE.werte, KLASSE.h)}.`; }],
+                () => { const alle = werteAusHaeufigkeit(KLASSE.werte, KLASSE.h); return `${bruch(`${Math.min(...alle)} + ${Math.max(...alle)}`, 2)} = ${zahlText(mitteMinMax(alle))}. Der Durchschnitt ist ${durchschnittAusHaeufigkeit(KLASSE.werte, KLASSE.h)}.`; }],
         geloest: () => lpAntworten.klMitte === 0,
         auftrag: () => "Andi sagt: „Der Durchschnitt liegt immer genau in der Mitte zwischen dem kleinsten und dem größten Wert.“ <strong>Stimmt das?</strong>",
         inhalt: () => {
@@ -4084,7 +4096,7 @@
           const alle = werteAusHaeufigkeit(KLASSE.werte, KLASSE.h);
           const d = durchschnittAusHaeufigkeit(KLASSE.werte, KLASSE.h);
           return `
-          <p class="lp-erklaerung"><strong>Durchschnitt:</strong> ${summe(alle)} : ${alle.length} = ${d} cm. So weit hätte jedes Kind geschnippt, wenn alle gleich weit geschnippt hätten.</p>
+          <p class="lp-erklaerung"><strong>Durchschnitt:</strong> ${bruch(summe(alle), alle.length)} = ${d} cm. So weit hätte jedes Kind geschnippt, wenn alle gleich weit geschnippt hätten.</p>
           ${lpKlassenDiagramm(d, "Durchschnitt")}
           <p class="lp-erklaerung"><strong>Merke:</strong> Der Durchschnitt ist nicht immer der häufigste Wert (hier ${haeufigsterWert(alle)}). Er liegt nicht immer in der Mitte zwischen kleinstem und größtem Wert (hier ${zahlText(mitteMinMax(alle))}). Und es muss kein Kind genau diesen Wert geschafft haben. Aber er liegt immer zwischen dem kleinsten (${Math.min(...alle)}) und dem größten Wert (${Math.max(...alle)}).</p>
           <div class="button-row"><button class="lp-knopf" onclick="modusWaehlen('labor')">Zum Freien Labor</button></div>`;
@@ -4225,7 +4237,7 @@
         const tipps = [
           "Zähle die Becher.",
           `Zähle alles Wasser zusammen: ${summe(a.werte)} ml bei ${a.werte.length} Bechern.`,
-          `Teile ${summe(a.werte)} durch ${a.werte.length}. Das sind ${a.richtig} ml.`
+          `Teile alles Wasser gerecht auf die Becher: ${bruch(summe(a.werte), a.werte.length)} = ${a.richtig} ml.`
         ].slice(0, spiel.tipps).map((t, i) => `<p class="lp-tipp-text"><strong>Tipp ${i + 1}:</strong> ${t}</p>`).join("");
         const tippKnopf = gefunden ? "" : (spiel.tipps >= 3
           ? `<button class="lp-tipp" disabled>Keine Tipps mehr</button>` : `<button class="lp-tipp" onclick="spielTippZeigen()">💡 Tipp</button>`);
@@ -4648,7 +4660,7 @@
         const schaetz = lpTeamKey() === LP_SCHAETZ_TEAM ? lpSchaetzung() : null;
         const art = schaetz === null ? null : schaetzArt(team.start, schaetz);
         const zeile1 = art === null ? "" : lpSchaetzText(art, schaetz, wert, werte.length);
-        const zeile2 = `${summe(werte)} Kästchen, ${werte.length} Kinder: ${summe(werte)} geteilt durch ${werte.length} ist ${wert}.`;
+        const zeile2 = `${summe(werte)} Kästchen, ${werte.length} Kinder: ${bruch(summe(werte), werte.length)} = ${wert}`;
         el("saeulen-meldung").innerHTML = (zeile1 ? zeile1 + "<br>" : "") + zeile2;
         return;
       } else if (!text) {

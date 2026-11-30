@@ -308,6 +308,22 @@ for (const datei of toolDateien()) {
         assert.match(f[1], /klSchaetz[\s\S]*klWippe/);
         assert.doesNotMatch(html, /dein Tipp"/, "„dein Tipp“ ist leicht mit dem Tipp-Knopf zu verwechseln");
       });
+      it("Rechnungen mit Zahlen stehen als Bruch (bruch), nicht als „…, geteilt durch 7“ oder „a : b“ im Text", () => {
+        const zeilen = html.split(/\r?\n/);
+        const treffer = [];
+        zeilen.forEach((z, i) => {
+          if (/^\s*(\/\/|\/\*)/.test(z)) return; // Kommentare
+          if (/const vorlesen = /.test(z)) return; // der Vorlese-Text im Bruch selbst
+          if (/geteilt durch \$\{/i.test(z)) treffer.push(`Zeile ${i + 1}: geteilt durch \${…}`);
+          if (/\)\} : \$\{|\} : \$\{/.test(z) && !/Rest/.test(z)) treffer.push(`Zeile ${i + 1}: a : b`);
+          if (/\) : \d/.test(z) && !/Rest/.test(z)) treffer.push(`Zeile ${i + 1}: (…) : n`);
+        });
+        assert.equal(treffer.length, 0, "Diese Rechnungen bitte mit bruch(zaehler, nenner) zeigen:\n" + treffer.join("\n"));
+      });
+      it("Bruch hat Bruchstrich über CSS und bricht lange Zähler um", () => {
+        assert.match(html, /\.bruch \.bz \{[^}]*border-bottom/);
+        assert.match(html, /\.bruch \.bz \{[^}]*white-space: normal/);
+      });
       it("Stationstitel der Klasse verraten keine Antwort", () => {
         assert.doesNotMatch(html, /titel: "Der Durchschnitt ist 21/);
         assert.doesNotMatch(html, /titel: "21/);
