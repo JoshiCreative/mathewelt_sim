@@ -197,8 +197,10 @@ for (const datei of toolDateien()) {
         assert.ok(sende && !/letzte: true/.test(sende[1]), "„Schnippen geschafft ✓“ führt weiter zum Seilspringen");
         const seilEnde = html.match(/titel: "Seilspringen geschafft ✓",([\s\S]*?)sperre: \(\) => null/);
         assert.ok(seilEnde && !/letzte: true/.test(seilEnde[1]), "„Seilspringen geschafft ✓“ führt weiter zur Tabelle");
-        const ende = html.match(/titel: "Tabelle geschafft ✓",([\s\S]*?)sperre: \(\) => null/);
-        assert.ok(ende && /letzte: true/.test(ende[1]), "Die letzte Station ist „Tabelle geschafft ✓“");
+        const tabEnde = html.match(/titel: "Tabelle geschafft ✓",([\s\S]*?)sperre: \(\) => null/);
+        assert.ok(tabEnde && !/letzte: true/.test(tabEnde[1]), "„Tabelle geschafft ✓“ führt weiter zur Klasse");
+        const ende = html.match(/titel: "Klasse geschafft ✓",([\s\S]*?)sperre: \(\) => null/);
+        assert.ok(ende && /letzte: true/.test(ende[1]), "Die letzte Station ist „Klasse geschafft ✓“");
         assert.equal((html.match(/letzte: true/g) || []).length, 1, "Genau eine Station ist „letzte“");
       });
       it("Würfel-Werkstatt: eigene Teams uw/mw, 10 Zeilen, Becher-Ansicht ausgeblendet, Höhe mit --zeilen", () => {
@@ -260,6 +262,64 @@ for (const datei of toolDateien()) {
         const aw = w[1].match(/auftrag: \(\) => "([^"]*)"/);
         assert.ok(aw);
         assert.doesNotMatch(aw[1], /15/);
+      });
+      it("Etappe Klasse: mindestens 8 Stationen, Diagramm und Tabelle ohne Summe, Aufträge nennen weder 25 noch 525 noch 21 als Antwort", () => {
+        assert.ok((html.match(/etappe: "klasse"/g) || []).length >= 8);
+        const d = html.match(/function lpKlassenDiagramm\([^)]*\) \{([\s\S]*?)\r?\n    \}/);
+        assert.ok(d, "lpKlassenDiagramm fehlt");
+        assert.doesNotMatch(d[1], /summe\(|Summe|durchschnitt/i);
+        const k = html.match(/titel: "Wie viele Kinder\?",([\s\S]*?)sperre:/);
+        assert.ok(k, "Station „Wie viele Kinder?“ fehlt");
+        const ak = k[1].match(/auftrag: \(\) => "([^"]*)"/);
+        assert.ok(ak);
+        assert.doesNotMatch(ak[1], /\b25\b/);
+        const r = html.match(/titel: "Klasse rechnen",([\s\S]*?)sperre:/);
+        assert.ok(r, "Station „Klasse rechnen“ fehlt");
+        const ar = r[1].match(/auftrag: \(\) => `([^`]*)`/);
+        assert.ok(ar);
+        assert.doesNotMatch(ar[1], /\b21\b/, "der Durchschnitt steht nicht im Auftrag");
+        const s = html.match(/titel: "Alle Weiten zusammen",([\s\S]*?)sperre:/);
+        assert.ok(s, "Summen-Station „Alle Weiten zusammen“ fehlt");
+        const as = s[1].match(/auftrag: \(\) => "([^"]*)"/);
+        assert.ok(as);
+        assert.doesNotMatch(as[1], /525/);
+        assert.match(s[1], /summe: "tipp"/, "Die Summe 525 kommt nur über den Tipp");
+        assert.match(s[1], /KLASSE_SUMME_OPTIONEN/);
+      });
+      it("Klasse: Station „Das rote ▲“ (links mehr Kinder, trotzdem Gleichgewicht) trennt Kinderzählen von Abstand mal Kinder", () => {
+        const z = html.match(/titel: "Das rote ▲",([\s\S]*?)sperre:/);
+        assert.ok(z, "Station „Das rote ▲“ fehlt");
+        assert.match(z[1], /kinderSeiten\(/);
+        assert.match(z[1], /lpFrage\("klRot",/);
+        const w = html.match(/titel: "Wippe",([\s\S]*?)sperre:/);
+        assert.ok(w);
+        assert.doesNotMatch(w[1], /Zähle nicht nur die Kinder/, "bei den Schätzwerten führt auch Kinderzählen zum Ziel");
+      });
+      it("Klasse: Behauptungen sind gemischt, auch eine wahre („zwischen kleinstem und größtem Wert“), richtige Positionen wechseln", () => {
+        const z = html.match(/titel: "Kleinster und größter Wert",([\s\S]*?)sperre:/);
+        assert.ok(z, "Station „Kleinster und größter Wert“ fehlt");
+        assert.match(z[1], /lpFrage\("klZwischen", \["Stimmt", "Stimmt nicht"\], 0,/, "wahre Aussage: „Stimmt“ ist richtig");
+        assert.match(html, /lpFrage\("klHaeufig", \["Stimmt", "Stimmt nicht"\], 1,/);
+        assert.match(html, /lpFrage\("klMitte", \["Stimmt nicht", "Stimmt"\], 0,/);
+      });
+      it("Klasse: Wird die Schätzung geändert, gilt die alte Wippe-Antwort nicht mehr; Beschriftung heißt „deine Schätzung“ statt „dein Tipp“", () => {
+        const f = html.match(/function lpAntworte\(schluessel, i\) \{([\s\S]*?)\r?\n    \}/);
+        assert.ok(f, "lpAntworte fehlt");
+        assert.match(f[1], /klSchaetz[\s\S]*klWippe/);
+        assert.doesNotMatch(html, /dein Tipp"/, "„dein Tipp“ ist leicht mit dem Tipp-Knopf zu verwechseln");
+      });
+      it("Stationstitel der Klasse verraten keine Antwort", () => {
+        assert.doesNotMatch(html, /titel: "Der Durchschnitt ist 21/);
+        assert.doesNotMatch(html, /titel: "21/);
+        assert.doesNotMatch(html, /titel: "Nicht der häufigste/);
+        assert.doesNotMatch(html, /titel: "Kein Kind/);
+      });
+      it("Die Schätz-Station nutzt nur die Schätzoptionen (ohne 21) und lässt jede Antwort weiter", () => {
+        const s = html.match(/titel: "Klasse schätzen",([\s\S]*?)sperre: \(\) => ([^\r\n]*)/);
+        assert.ok(s, "Station „Klasse schätzen“ fehlt");
+        assert.match(s[1], /KLASSE_SCHAETZ_OPTIONEN/);
+        assert.match(s[1], /lpVermutung\(/);
+        assert.doesNotMatch(s[1], /\b21\b/);
       });
       it("Stationstitel der Tabelle verraten keine Antwort", () => {
         assert.doesNotMatch(html, /titel: "Der Durchschnitt ist 15/);

@@ -687,6 +687,109 @@ if (L) {
       });
     });
 
+    // Heft Wettbewerb 6 „Klassendurchschnitt“: 25 Kinder der 6a, Weite in cm
+    describe("KLASSE (Heft Wettbewerb 6)", () => {
+      const K = () => L.KLASSE;
+      const alle = () => L.werteAusHaeufigkeit(K().werte, K().h);
+      it("Werte 17 bis 28 und die Häufigkeiten aus dem Heft", () => {
+        assert.deepEqual(K().werte, [17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28]);
+        assert.deepEqual(K().h, [3, 2, 4, 5, 0, 3, 3, 1, 3, 0, 0, 1]);
+      });
+      it("25 Kinder, Summe 525, Durchschnitt 21", () => {
+        assert.equal(L.summeHaeufigkeit(K().h), 25);
+        assert.equal(L.summe(alle()), 525);
+        assert.equal(L.durchschnittAusHaeufigkeit(K().werte, K().h), 21);
+      });
+      it("der Durchschnitt 21 kommt als Wert nicht vor (0 Kinder)", () => {
+        assert.equal(L.haeufigkeitVon(K().werte, K().h, 21), 0);
+        assert.equal(L.haeufigkeitVon(K().werte, K().h, 20), 5);
+        assert.equal(L.haeufigkeitVon(K().werte, K().h, 99), null);
+      });
+      it("der Durchschnitt ist weder der häufigste Wert (20) noch die Mitte von Kleinstem und Größtem (22,5)", () => {
+        assert.equal(L.haeufigsterWert(alle()), 20);
+        assert.equal(L.mitteMinMax(alle()), 22.5);
+        assert.notEqual(L.durchschnittAusHaeufigkeit(K().werte, K().h), 20);
+        assert.notEqual(L.durchschnittAusHaeufigkeit(K().werte, K().h), 22.5);
+      });
+    });
+
+    describe("momentSeiten und schwerereSeite (Wippe bei Wettbewerb 6)", () => {
+      const w = () => L.KLASSE.werte, h = () => L.KLASSE.h;
+      it("beim Durchschnitt 21 sind beide Seiten gleich schwer (31 und 31)", () => {
+        assert.deepEqual(L.momentSeiten(w(), h(), 21), { links: 31, rechts: 31 });
+        assert.equal(L.schwerereSeite(w(), h(), 21), "gleich");
+      });
+      it("bei 20 ist rechts schwerer (17 gegen 42), bei 22 links", () => {
+        assert.deepEqual(L.momentSeiten(w(), h(), 20), { links: 17, rechts: 42 });
+        assert.equal(L.schwerereSeite(w(), h(), 20), "rechts");
+        assert.equal(L.schwerereSeite(w(), h(), 22), "links");
+      });
+      it("kinderSeiten: beim Durchschnitt 21 stehen links 14 Kinder, rechts 11, und doch ist die Wippe im Gleichgewicht", () => {
+        assert.deepEqual(L.kinderSeiten(w(), h(), 21), { links: 14, rechts: 11 });
+        assert.deepEqual(L.kinderSeiten(w(), h(), 20), { links: 9, rechts: 11 });
+        assert.equal(L.schwerereSeite(w(), h(), 21), "gleich");
+        assert.equal(L.kinderSeiten([1, 2], [1], 1), null);
+      });
+      it("rechts minus links ist die Summe minus Wert mal Anzahl", () => {
+        for (const p of [18, 20, 22, 24, 26]) {
+          const m = L.momentSeiten(w(), h(), p);
+          assert.equal(m.rechts - m.links, 525 - p * 25);
+        }
+      });
+      it("ungültige Angaben geben null", () => {
+        assert.equal(L.momentSeiten([1, 2], [1], 1), null);
+        assert.equal(L.momentSeiten(null, [1], 1), null);
+        assert.equal(L.schwerereSeite([1, 2], [1, 1], NaN), null);
+      });
+    });
+
+    describe("Antwortzahlen der Etappe Klasse", () => {
+      it("KLASSE_ANZAHL_OPTIONEN: 25 genau einmal, nicht am Rand, mit 12 (Spalten) und 28 (größter Wert) als Fehler", () => {
+        const o = L.KLASSE_ANZAHL_OPTIONEN;
+        const i = o.indexOf(25);
+        assert.equal(o.filter(x => x === 25).length, 1);
+        assert.ok(i > 0 && i < o.length - 1);
+        assert.ok(o.includes(12) && o.includes(28));
+        assert.equal(new Set(o).size, o.length);
+        assert.ok(!o.includes(525), "die Summe darf nicht als Antwort auftauchen (Spoiler)");
+      });
+      it("KLASSE_SCHAETZ_OPTIONEN: nie genau der Durchschnitt, aber der häufigste Wert und ein Wert nahe der Mitte sind dabei", () => {
+        const o = L.KLASSE_SCHAETZ_OPTIONEN;
+        assert.ok(!o.includes(21));
+        assert.ok(o.includes(20) && o.includes(22));
+        assert.ok(o.some(x => x < 21) && o.some(x => x > 21));
+        assert.ok(o.every(x => L.KLASSE.werte.includes(x)));
+        assert.equal(new Set(o).size, o.length);
+      });
+      it("KLASSE_DURCHSCHNITT_OPTIONEN: 21 einmal, nicht am Rand; 20 (häufigster Wert), 22,5 (Mitte) und 25 (Zahl der Kinder) als Fehler", () => {
+        const o = L.KLASSE_DURCHSCHNITT_OPTIONEN;
+        const i = o.indexOf(21);
+        assert.equal(o.filter(x => x === 21).length, 1);
+        assert.ok(i > 0 && i < o.length - 1);
+        assert.ok(o.includes(20) && o.includes(22.5) && o.includes(25));
+        assert.ok(!o.includes(525));
+        assert.equal(new Set(o).size, o.length);
+      });
+      it("KLASSE_SUMME_OPTIONEN: 525 einmal, nicht am Rand; 500 (alle 20), 270 (jede Weite einmal) und 700 (alle 28) als Fehler", () => {
+        const o = L.KLASSE_SUMME_OPTIONEN;
+        const i = o.indexOf(525);
+        assert.equal(o.filter(x => x === 525).length, 1);
+        assert.ok(i > 0 && i < o.length - 1);
+        assert.equal(L.summe(L.KLASSE.werte), 270);
+        assert.ok(o.includes(500) && o.includes(270) && o.includes(700));
+        assert.equal(new Set(o).size, o.length);
+        assert.ok(!o.includes(21), "der Durchschnitt darf nicht als Summe auftauchen");
+      });
+      it("Schätzoptionen: für jede gilt, auf welcher Seite die Wippe schwerer ist (nie gleich)", () => {
+        for (const p of L.KLASSE_SCHAETZ_OPTIONEN) {
+          const s = L.schwerereSeite(L.KLASSE.werte, L.KLASSE.h, p);
+          assert.ok(s === "links" || s === "rechts", String(p));
+        }
+        const seiten = new Set(L.KLASSE_SCHAETZ_OPTIONEN.map(p => L.schwerereSeite(L.KLASSE.werte, L.KLASSE.h, p)));
+        assert.equal(seiten.size, 2, "beide Seiten kommen vor, die Antwort hängt vom Tipp des Kindes ab");
+      });
+    });
+
     // Lehrkraft-Option: Passwort „Arithmetik“ öffnet Sprungknöpfe zu jeder Etappe (Bequemlichkeit, kein Schutz vor Kindern,
     // das Passwort steht im Quelltext)
     describe("pruefeLehrkraftPasswort", () => {
@@ -1006,9 +1109,9 @@ if (L) {
     // Etappen der Lernpfad-Geschichte (Leiste oben): Reihenfolge, Status, Sichtbarkeit
     describe("ETAPPEN, etappenStatus und sichtbareEtappen", () => {
       const ids = ["fair", "wort", "sieger"];
-      it("ETAPPEN: zehn Etappen in der Reihenfolge des Ablaufplans, mit Name und Symbol", () => {
+      it("ETAPPEN: elf Etappen in der Reihenfolge des Ablaufplans, mit Name und Symbol", () => {
         assert.deepEqual(L.ETAPPEN.map((e) => e.id),
-          ["schulfest", "streit", "fair", "wort", "sieger", "ueben", "wuerfel", "schnippen", "seil", "tabelle"]);
+          ["schulfest", "streit", "fair", "wort", "sieger", "ueben", "wuerfel", "schnippen", "seil", "tabelle", "klasse"]);
         assert.ok(L.ETAPPEN.every((e) => e.name && e.symbol));
       });
       it("ETAPPEN: Namen und Ids sind eindeutig", () => {
